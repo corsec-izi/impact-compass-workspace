@@ -6,6 +6,7 @@ import {
   mergeArticles,
   newsFeedUrl,
   newsQueriesFromEnv,
+  parseBingFeed,
   parseNewsFeed,
 } from "@/lib/news";
 
@@ -18,6 +19,26 @@ const item = (title: string, source: string, date: string, link: string, descrip
     <description>${description}</description>
     <source url="https://${source.toLowerCase()}.id">${source}</source>
   </item>`;
+
+const bingItem = (
+  title: string,
+  source: string,
+  date: string,
+  target: string,
+  image: string,
+  description = "",
+) => `
+  <item>
+    <title>${title}</title>
+    <link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;url=${encodeURIComponent(target)}&amp;c=1</link>
+    <description>${description}</description>
+    <pubDate>${date}</pubDate>
+    ${image ? `<News:Image>${image}</News:Image>` : ""}
+    <News:Source>${source}</News:Source>
+  </item>`;
+
+const bingFeed = (...items: string[]) =>
+  `<?xml version="1.0"?><rss xmlns:News="https://www.bing.com/news/search?q=x&amp;format=rss"><channel>${items.join("")}</channel></rss>`;
 
 const feed = (...items: string[]) =>
   `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Google News</title>${items.join("")}</channel></rss>`;
@@ -111,27 +132,77 @@ describe("news about UPZDK Permata Bank Syariah", () => {
     ]);
   });
 
-  it("searches every phrase and reports a failure instead of inventing results", async () => {
+  it("searches Google News and Bing for every phrase, and never invents results", async () => {
     const asked: string[] = [];
     const ok = (async (input: RequestInfo | URL) => {
-      asked.push(String(input));
+      const url = String(input);
+      asked.push(url);
       return new Response(
-        feed(
-          item("UPZDK Salurkan Bantuan", "A", "Mon, 02 Nov 2026 01:00:00 GMT", "https://a.id/1"),
-        ),
+        url.includes("bing.com")
+          ? bingFeed(
+              bingItem(
+                "UPZDK Salurkan Bantuan",
+                "Kompas",
+                "Mon, 02 Nov 2026 01:00:00 GMT",
+                "https://www.kompas.id/upzdk",
+                "https://www.bing.com/th?id=OVFT.abc&pid=News",
+              ),
+            )
+          : feed(
+              item(
+                "UPZDK Salurkan Bantuan",
+                "Kompas",
+                "Mon, 02 Nov 2026 01:00:00 GMT",
+                "https://news.google.com/rss/articles/CBMiX",
+              ),
+            ),
       );
     }) as typeof fetch;
     const result = await fetchNews(DEFAULT_NEWS_QUERIES, ok, new Date(NOW));
-    expect(asked).toHaveLength(DEFAULT_NEWS_QUERIES.length);
-    expect(asked[0]).toContain("news.google.com/rss/search");
+    expect(asked).toHaveLength(DEFAULT_NEWS_QUERIES.length * 2);
+    expect(asked.some((url) => url.includes("news.google.com/rss/search"))).toBe(true);
+    expect(asked.some((url) => url.includes("bing.com/news/search"))).toBe(true);
     expect(result).toMatchObject({ failed: false, fetchedAt: NOW });
     expect(result.articles).toHaveLength(1);
+    expect(result.articles[0]).toMatchObject({
+      source_url: "https://www.kompas.id/upzdk",
+      thumbnail_url: "https://www.bing.com/th?id=OVFT.abc&pid=News",
+    });
 
     const down = (async () => new Response("", { status: 503 })) as typeof fetch;
     expect(await fetchNews(DEFAULT_NEWS_QUERIES, down, new Date(NOW))).toEqual({
       articles: [],
       fetchedAt: null,
       failed: true,
+    });
+  });
+
+  it("reads Bing items with the publisher link, excerpt and picture", () => {
+    const [article] = parseBingFeed(
+      bingFeed(
+        bingItem(
+          "Permata Bank Syariah Salurkan Zakat ke 16 Provinsi",
+          "Infobanknews",
+          "Fri, 09 Oct 2026 02:00:00 GMT",
+          "https://infobanknews.com/zakat",
+          "https://www.bing.com/th?id=OVFT.x&amp;pid=News",
+          "UPZDK menyalurkan dana zakat untuk pendidikan dan kesehatan.",
+        ),
+        bingItem(
+          "Permata Bank rilis aplikasi",
+          "Kontan",
+          "Fri, 09 Oct 2026 02:00:00 GMT",
+          "https://kontan.co.id/a",
+          "",
+        ),
+      ),
+      NOW,
+    );
+    expect(article).toMatchObject({
+      source_url: "https://infobanknews.com/zakat",
+      publisher: "Infobanknews",
+      excerpt: "UPZDK menyalurkan dana zakat untuk pendidikan dan kesehatan.",
+      thumbnail_url: "https://www.bing.com/th?id=OVFT.x&pid=News",
     });
   });
 

@@ -66,11 +66,11 @@ const id = {
   mediaTitle: "UPZDK di Media",
   mediaEmptyTitle: "Belum ada berita tentang UPZDK Permata Bank Syariah",
   mediaEmptyText:
-    "Dashboard mencari berita baru di Google News setiap 30 menit. Berita yang ditemukan akan muncul di sini.",
+    "Dashboard mencari berita baru di Google News dan Bing News setiap 30 menit. Berita yang ditemukan akan muncul di sini.",
   mediaLoading: "Mencari berita terbaru…",
   mediaFailed: "Berita belum bisa dimuat saat ini. Dashboard akan mencoba lagi otomatis.",
   mediaSource:
-    "Sumber: Google News, diperbarui otomatis setiap 30 menit. Pencarian terakhir: {{date}}.",
+    "Sumber: Google News dan Bing News, diperbarui otomatis setiap 30 menit. Pencarian terakhir: {{date}}.",
   mediaPending: "Menunggu verifikasi",
   mediaVerified: "Terverifikasi",
   newTab: "(membuka tab baru)",
@@ -193,11 +193,11 @@ const en: Record<CopyKey, string> = {
   mediaTitle: "UPZDK in the Media",
   mediaEmptyTitle: "No news about UPZDK Permata Bank Syariah yet",
   mediaEmptyText:
-    "The dashboard checks Google News for new coverage every 30 minutes. Articles it finds appear here.",
+    "The dashboard checks Google News and Bing News for new coverage every 30 minutes. Articles it finds appear here.",
   mediaLoading: "Looking for the latest news…",
   mediaFailed: "News could not be loaded right now. The dashboard will try again automatically.",
   mediaSource:
-    "Source: Google News, refreshed automatically every 30 minutes. Last search: {{date}}.",
+    "Source: Google News and Bing News, refreshed automatically every 30 minutes. Last search: {{date}}.",
   mediaPending: "Awaiting verification",
   mediaVerified: "Verified",
   newTab: "(opens in a new tab)",

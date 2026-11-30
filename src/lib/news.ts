@@ -55,6 +55,11 @@ const SOCIAL_WORDS = [
   "inisiatif zakat",
 ];
 
+export function bingFeedUrl(query: string) {
+  const params = new URLSearchParams({ q: query, format: "rss", setlang: "id", cc: "ID" });
+  return `https://www.bing.com/news/search?${params}`;
+}
+
 export function newsFeedUrl(query: string) {
   const params = new URLSearchParams({ q: query, hl: "id", gl: "ID", ceid: "ID:id" });
   return `https://news.google.com/rss/search?${params}`;
@@ -133,22 +138,76 @@ export function parseNewsFeed(xml: string, now: string): NewsArticle[] {
   });
 }
 
+/** The publisher's own address behind a Bing click-tracking link. */
+function bingTarget(link: string) {
+  try {
+    const url = new URL(link);
+    return url.hostname.endsWith("bing.com") ? (url.searchParams.get("url") ?? link) : link;
+  } catch {
+    return link;
+  }
+}
+
+/** Reads a Bing News feed, which carries the publisher link, a short excerpt and a picture. */
+export function parseBingFeed(xml: string, now: string): NewsArticle[] {
+  const items = xml.match(/<item\b[\s\S]*?<\/item>/gi) ?? [];
+  return items.flatMap((item) => {
+    const headline = stripTags(tag(item, "title"));
+    const link = bingTarget(tag(item, "link"));
+    const excerpt = stripTags(tag(item, "description"));
+    const published = Date.parse(tag(item, "pubDate"));
+    const image = tag(item, "News:Image");
+    if (!headline || !/^https:\/\//i.test(link)) return [];
+    if (!isAboutUpzdk(`${headline} ${excerpt}`)) return [];
+    return [
+      {
+        article_id: link,
+        source_url: link,
+        publisher: tag(item, "News:Source") || new URL(link).hostname.replace(/^www\./, ""),
+        headline,
+        excerpt,
+        published_at: Number.isNaN(published) ? null : new Date(published).toISOString(),
+        discovered_at: now,
+        mention_type: "news",
+        relevance_status: "verified",
+        thumbnail_url: /^https:\/\//i.test(image) ? image : null,
+        duplicate_of: null,
+        topic: null,
+        created_at: now,
+        updated_at: now,
+      },
+    ];
+  });
+}
+
+const isGoogleLink = (url: string) => /^https:\/\/news\.google\.com\//i.test(url);
+
 /** Merges several feeds, drops repeats of the same story and keeps the newest first. */
-export function mergeArticles<T extends Pick<NewsArticle, "headline" | "published_at">>(
-  lists: T[][],
-  limit = 30,
-): T[] {
-  const seen = new Set<string>();
-  return lists
+export function mergeArticles<
+  T extends Pick<
+    NewsArticle,
+    "headline" | "published_at" | "source_url" | "thumbnail_url" | "excerpt"
+  >,
+>(lists: T[][], limit = 30): T[] {
+  const kept = new Map<string, T>();
+  const sorted = lists
     .flat()
-    .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
-    .filter((article) => {
-      const keyed = headlineKey(article.headline);
-      if (seen.has(keyed)) return false;
-      seen.add(keyed);
-      return true;
-    })
-    .slice(0, limit);
+    .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+  for (const article of sorted) {
+    const keyed = headlineKey(article.headline);
+    const first = kept.get(keyed);
+    if (!first) {
+      kept.set(keyed, { ...article });
+      continue;
+    }
+    // The same story from another feed can fill in a picture, excerpt or direct link.
+    if (!first.thumbnail_url && article.thumbnail_url) first.thumbnail_url = article.thumbnail_url;
+    if (!first.excerpt && article.excerpt) first.excerpt = article.excerpt;
+    if (isGoogleLink(first.source_url) && !isGoogleLink(article.source_url)) {
+      first.source_url = article.source_url;
+    }
+  }
+  return [...kept.values()].slice(0, limit);
 }
 
 export async function fetchNews(
@@ -157,13 +216,18 @@ export async function fetchNews(
   now = new Date(),
 ): Promise<NewsResult> {
   const stamp = now.toISOString();
+  const searches = queries.flatMap((query) => [
+    { url: newsFeedUrl(query), parse: parseNewsFeed },
+    { url: bingFeedUrl(query), parse: parseBingFeed },
+  ]);
   const results = await Promise.allSettled(
-    queries.map(async (query) => {
-      const response = await fetcher(newsFeedUrl(query), {
-        headers: { "User-Agent": "ULZ-Impact-Dashboard/1.0", Accept: "application/rss+xml" },
+    searches.map(async (search) => {
+      const response = await fetcher(search.url, {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; ULZ-Impact-Dashboard/1.0)" },
+        signal: AbortSignal.timeout(6000),
       });
       if (!response.ok) throw new Error(`News feed answered ${response.status}`);
-      return parseNewsFeed(await response.text(), stamp);
+      return search.parse(await response.text(), stamp);
     }),
   );
   const lists = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
