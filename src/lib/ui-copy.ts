@@ -63,9 +63,14 @@ const id = {
   missingTitle: "Laporan periode ini belum masuk",
   missingNote: "{{count}} program aktif belum melapor",
   attentionEmpty: "Semua program sesuai jalur pada periode ini.",
-  mediaTitle: "ULZ di Media",
-  mediaEmptyTitle: "Belum ada berita yang terkumpul",
-  mediaEmptyText: "Pencarian otomatis setiap 12 jam aktif setelah penyedia berita dikonfigurasi.",
+  mediaTitle: "UPZDK di Media",
+  mediaEmptyTitle: "Belum ada berita tentang UPZDK Permata Bank Syariah",
+  mediaEmptyText:
+    "Dashboard mencari berita baru di Google News setiap 30 menit. Berita yang ditemukan akan muncul di sini.",
+  mediaLoading: "Mencari berita terbaru…",
+  mediaFailed: "Berita belum bisa dimuat saat ini. Dashboard akan mencoba lagi otomatis.",
+  mediaSource:
+    "Sumber: Google News, diperbarui otomatis setiap 30 menit. Pencarian terakhir: {{date}}.",
   mediaPending: "Menunggu verifikasi",
   mediaVerified: "Terverifikasi",
   newTab: "(membuka tab baru)",
@@ -185,9 +190,14 @@ const en: Record<CopyKey, string> = {
   missingTitle: "Reports missing this period",
   missingNote: "{{count}} active programs have not reported",
   attentionEmpty: "All programs are on track this period.",
-  mediaTitle: "ULZ in the Media",
-  mediaEmptyTitle: "No coverage collected yet",
-  mediaEmptyText: "The 12-hour automatic search starts once a news provider is configured.",
+  mediaTitle: "UPZDK in the Media",
+  mediaEmptyTitle: "No news about UPZDK Permata Bank Syariah yet",
+  mediaEmptyText:
+    "The dashboard checks Google News for new coverage every 30 minutes. Articles it finds appear here.",
+  mediaLoading: "Looking for the latest news…",
+  mediaFailed: "News could not be loaded right now. The dashboard will try again automatically.",
+  mediaSource:
+    "Source: Google News, refreshed automatically every 30 minutes. Last search: {{date}}.",
   mediaPending: "Awaiting verification",
   mediaVerified: "Verified",
   newTab: "(opens in a new tab)",
@@ -276,6 +286,14 @@ export function useCopy() {
           day: "numeric",
           month: "short",
           year: "numeric",
+          timeZone: "Asia/Jakarta",
+        }).format(new Date(value)),
+      dateTime: (value: string) =>
+        new Intl.DateTimeFormat(tag, {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
           timeZone: "Asia/Jakarta",
         }).format(new Date(value)),
     };

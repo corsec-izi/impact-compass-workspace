@@ -2,6 +2,7 @@ import { Newspaper } from "lucide-react";
 import { EmptyState, MoreLink, Panel, PanelHeader, Pill } from "@/components/dashboard/primitives";
 import { safeHttpUrl } from "@/lib/dashboard-model";
 import type { MediaArticle } from "@/lib/dashboard-model";
+import { useNews } from "@/hooks/use-news";
 import { useCopy } from "@/lib/ui-copy";
 
 export function ArticleItem({ article }: { article: MediaArticle }) {
@@ -42,9 +43,11 @@ export function ArticleItem({ article }: { article: MediaArticle }) {
             article.headline
           )}
         </h3>
-        <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
-          {article.excerpt}
-        </p>
+        {article.excerpt && (
+          <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
+            {article.excerpt}
+          </p>
+        )}
         {article.relevance_status === "pending" && (
           <div className="mt-1.5">
             <Pill tone="under_review">{c("mediaPending")}</Pill>
@@ -55,8 +58,9 @@ export function ArticleItem({ article }: { article: MediaArticle }) {
   );
 }
 
-export function MediaPanel({ articles }: { articles: MediaArticle[] }) {
+export function MediaPanel() {
   const { c } = useCopy();
+  const { articles, isLoading, failed } = useNews();
   return (
     <Panel>
       <PanelHeader
@@ -72,8 +76,16 @@ export function MediaPanel({ articles }: { articles: MediaArticle[] }) {
             </li>
           ))}
         </ul>
+      ) : isLoading ? (
+        <p role="status" className="py-10 text-center text-sm text-muted-foreground">
+          {c("mediaLoading")}
+        </p>
       ) : (
-        <EmptyState icon={Newspaper} title={c("mediaEmptyTitle")} text={c("mediaEmptyText")} />
+        <EmptyState
+          icon={Newspaper}
+          title={c("mediaEmptyTitle")}
+          text={failed ? c("mediaFailed") : c("mediaEmptyText")}
+        />
       )}
     </Panel>
   );
