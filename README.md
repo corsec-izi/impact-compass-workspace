@@ -47,8 +47,10 @@ at the top of the dashboard.
 
 ## News about UPZDK Permata Bank Syariah
 
-The "Berita & Media" page searches Google News on the server and keeps only articles about
+The "Berita & Media" page searches Google News and Bing News on the server and keeps only articles about
 UPZDK Permata Bank Syariah (Permata together with zakat or social-program words). Results
 are reused for 30 minutes and the page refreshes itself every 15 minutes. Nothing is made
-up: when Google News cannot be reached, the last good search or an empty state is shown.
+up: when the news feeds cannot be reached, the last good search or an empty state is shown.
 Set `NEWS_QUERIES` (phrases separated by `|`) to change the search phrases.
+Article pictures come from Bing News, or from the publisher page's `og:image` when the
+article only came through Google News; when no picture is found a plain icon is shown.

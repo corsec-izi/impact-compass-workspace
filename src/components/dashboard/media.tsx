@@ -1,28 +1,76 @@
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Newspaper } from "lucide-react";
 import { EmptyState, MoreLink, Panel, PanelHeader, Pill } from "@/components/dashboard/primitives";
 import { safeHttpUrl } from "@/lib/dashboard-model";
 import type { MediaArticle } from "@/lib/dashboard-model";
 import { useNews } from "@/hooks/use-news";
+import { articlePreviewQueryOptions } from "@/lib/news-data";
 import { useCopy } from "@/lib/ui-copy";
+
+const GOOGLE_LINK = /^https:\/\/news\.google\.com\/rss\/articles\//;
+
+/** True once the element has scrolled near the screen, so pictures load only when needed. */
+function useNearScreen<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || near) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [near]);
+  return { ref, near };
+}
+
+function Thumbnail({ src }: { src: string | null }) {
+  const [broken, setBroken] = useState(false);
+  if (src && !broken) {
+    return (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setBroken(true)}
+        className="h-20 w-24 shrink-0 rounded-lg bg-muted object-cover"
+      />
+    );
+  }
+  return (
+    <span className="flex h-20 w-24 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+      <Newspaper className="h-6 w-6" aria-hidden="true" />
+    </span>
+  );
+}
 
 export function ArticleItem({ article }: { article: MediaArticle }) {
   const { c, format } = useCopy();
-  const source = safeHttpUrl(article.source_url);
-  const thumbnail = article.thumbnail_url ? safeHttpUrl(article.thumbnail_url) : null;
+  const { ref, near } = useNearScreen<HTMLElement>();
+  const stored = article.thumbnail_url ? safeHttpUrl(article.thumbnail_url) : null;
+  const needsPreview = !stored && GOOGLE_LINK.test(article.source_url);
+  const preview = useQuery({
+    ...articlePreviewQueryOptions(article.source_url),
+    enabled: needsPreview && near,
+  });
+  const source = safeHttpUrl(preview.data?.url ?? article.source_url);
+  const thumbnail = stored ?? (preview.data?.image ? safeHttpUrl(preview.data.image) : null);
   return (
-    <article className="flex gap-3">
-      {thumbnail ? (
-        <img
-          src={thumbnail}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          className="h-20 w-24 shrink-0 rounded-lg object-cover"
-        />
+    <article ref={ref} className="flex gap-3">
+      {needsPreview && preview.isLoading && near ? (
+        <span className="h-20 w-24 shrink-0 animate-pulse rounded-lg bg-muted" aria-hidden="true" />
       ) : (
-        <span className="flex h-20 w-24 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-          <Newspaper className="h-6 w-6" aria-hidden="true" />
-        </span>
+        <Thumbnail key={thumbnail ?? "none"} src={thumbnail} />
       )}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-2 text-[11px]">
