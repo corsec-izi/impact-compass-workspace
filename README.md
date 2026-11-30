@@ -34,6 +34,13 @@ Google Sheets master file instead of the database. Reads are cached for 5 minute
 | `GOOGLE_CLIENT_EMAIL` | `client_email` from the service account JSON key |
 | `GOOGLE_PRIVATE_KEY` | `private_key` from the same JSON key |
 
-Share the spreadsheet with the service account email as Viewer. The file needs the tabs
-Program, Mitra, Laporan Bulanan and Indikator with the headers from the template; rows
-that cannot be read are skipped and listed at the top of the dashboard.
+Share the spreadsheet with the service account email as Viewer. The file needs two sheets
+with the headers from the template:
+
+- **Program**: Nama Program, Pilar, Mitra Pelaksana, Provinsi, Kota/Kabupaten,
+  Target Penerima Manfaat, Status (Berjalan, Selesai, Ditunda), Keterangan Singkat
+- **Laporan Bulanan**: Tahun, Bulan, Nama Program, Penerima Manfaat Baru, Jumlah Layanan, Catatan
+
+Every row counts as checked; there is no review status. Beneficiaries reached so far are
+the running total of Penerima Manfaat Baru. Rows that cannot be read are skipped and listed
+at the top of the dashboard.

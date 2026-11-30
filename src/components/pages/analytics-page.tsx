@@ -16,7 +16,7 @@ import { useDashboard } from "@/hooks/use-dashboard";
 import { useCopy } from "@/lib/ui-copy";
 
 export function AnalyticsPage() {
-  const { dashboard } = useDashboard();
+  const { data, dashboard } = useDashboard();
   const { c, format, locale } = useCopy();
   const rows = dashboard.pillars.map((pillar) => ({
     name: translatePillarName(pillar.label, locale),
@@ -29,7 +29,9 @@ export function AnalyticsPage() {
       <Panel>
         <PanelHeader title={c("trendTitle")} />
         <TrendChart data={dashboard.verifiedMonth ? dashboard.trend : []} />
-        <p className="mt-3 text-[11px] text-muted-foreground">{c("trendHelp")}</p>
+        {data.source !== "sheet" && (
+          <p className="mt-3 text-[11px] text-muted-foreground">{c("trendHelp")}</p>
+        )}
       </Panel>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel>

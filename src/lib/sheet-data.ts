@@ -1,8 +1,11 @@
 import type { ImpactData } from "@/lib/impact-types";
 
 /**
- * Reads the master spreadsheet (tabs Program, Mitra, Laporan Bulanan, Indikator)
- * and turns it into the same shape the dashboard gets from the database.
+ * Reads the master spreadsheet and turns it into the shape the dashboard uses.
+ * The sheet is kept deliberately simple for the admin:
+ *   Program: one row per program, identified by its name.
+ *   Laporan Bulanan: one row per program per month, with new beneficiaries and services.
+ * Everything typed in the sheet counts as checked, so there is no review status.
  * Columns are found by their header text, so their order may change.
  */
 
@@ -10,50 +13,27 @@ export type SheetTabs = Record<string, unknown[][]>;
 
 export const SHEET_TABS = {
   programs: "Program",
-  partners: "Mitra",
   reports: "Laporan Bulanan",
-  indicators: "Indikator",
 } as const;
 
 const PROGRAM_COLUMNS = {
-  code: "Kode Program",
   name: "Nama Program",
   pillar: "Pilar",
-  partner: "Mitra",
+  partner: "Mitra Pelaksana",
   province: "Provinsi",
   city: "Kota/Kabupaten",
   target: "Target Penerima Manfaat",
   status: "Status",
-  progress: "Kemajuan Pelaksanaan (%)",
-  start: "Tanggal Mulai",
-  end: "Tanggal Selesai",
-  description: "Deskripsi",
-  objectives: "Tujuan",
-} as const;
-
-const PARTNER_COLUMNS = {
-  name: "Nama Mitra",
-  type: "Jenis Lembaga",
-  province: "Provinsi",
-  city: "Kota/Kabupaten",
+  description: "Keterangan Singkat",
 } as const;
 
 const REPORT_COLUMNS = {
-  code: "Kode Program",
   year: "Tahun",
-  month: "Bulan (1-12)",
-  status: "Status",
-  cumulative: "Penerima Manfaat Kumulatif",
-  services: "Layanan Bulan Ini",
-  verifiedAt: "Tanggal Verifikasi",
+  month: "Bulan",
+  program: "Nama Program",
+  reached: "Penerima Manfaat Baru",
+  services: "Jumlah Layanan",
   note: "Catatan",
-} as const;
-
-const INDICATOR_COLUMNS = {
-  code: "Kode Program",
-  name: "Nama Indikator",
-  unit: "Satuan",
-  target: "Target",
 } as const;
 
 const PILLARS = [
@@ -78,26 +58,42 @@ const PILLARS = [
 ];
 
 const PROGRAM_STATUS: Record<string, string> = {
-  aktif: "active",
   berjalan: "active",
-  "dalam peninjauan": "under_review",
-  ditinjau: "under_review",
-  ditunda: "on_hold",
+  aktif: "active",
   selesai: "completed",
-  ditutup: "closed",
-  draf: "draft",
-  draft: "draft",
+  ditunda: "on_hold",
 };
 
-const REPORT_STATUS: Record<string, string> = {
-  draf: "draft",
-  draft: "draft",
-  dikirim: "submitted",
-  ditinjau: "under_review",
-  "dalam peninjauan": "under_review",
-  "perlu revisi": "revision_required",
-  terverifikasi: "verified",
-  ditolak: "rejected",
+const MONTHS = [
+  "januari",
+  "februari",
+  "maret",
+  "april",
+  "mei",
+  "juni",
+  "juli",
+  "agustus",
+  "september",
+  "oktober",
+  "november",
+  "desember",
+];
+const MONTH_ALIASES: Record<string, number> = {
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  jun: 6,
+  jul: 7,
+  agu: 8,
+  agt: 8,
+  aug: 8,
+  sep: 9,
+  okt: 10,
+  oct: 10,
+  nov: 11,
+  des: 12,
+  dec: 12,
 };
 
 const MAX_ISSUES = 50;
@@ -125,30 +121,24 @@ export function toNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-/** Turns a spreadsheet serial day number or a typed date into YYYY-MM-DD. */
-export function toIsoDate(value: unknown): string | null {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    const date = new Date(Date.UTC(1899, 11, 30) + Math.round(value) * 86_400_000);
-    return date.toISOString().slice(0, 10);
+/** Month as 1 to 12, from a number or a month name such as "Januari" or "Jan". */
+export function toMonth(value: unknown): number | null {
+  const number = toNumber(value);
+  if (number != null) {
+    return Number.isInteger(number) && number >= 1 && number <= 12 ? number : null;
   }
-  const raw = text(value);
-  let match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (match) return iso(Number(match[1]), Number(match[2]), Number(match[3]));
-  match = raw.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
-  if (match) return iso(Number(match[3]), Number(match[2]), Number(match[1]));
-  return null;
+  const name = key(value);
+  const index = MONTHS.indexOf(name);
+  if (index >= 0) return index + 1;
+  return MONTH_ALIASES[name] ?? null;
 }
 
-function iso(year: number, month: number, day: number) {
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCMonth() !== month - 1) return null;
-  return date.toISOString().slice(0, 10);
+function lastDayOfMonth(year: number, month: number) {
+  return new Date(Date.UTC(year, month, 0)).toISOString();
 }
-
-type Columns = Record<string, string>;
 
 /** Rows of one tab as objects keyed like `columns`, with the sheet row number. */
-function readTab<T extends Columns>(
+function readTab<T extends Record<string, string>>(
   tabs: SheetTabs,
   tab: string,
   columns: T,
@@ -157,7 +147,7 @@ function readTab<T extends Columns>(
 ): Array<{ line: number; cells: Record<keyof T, unknown> }> {
   const grid = tabs[tab];
   if (!grid || grid.length === 0) {
-    issues.push(`Tab "${tab}" tidak ditemukan atau kosong.`);
+    issues.push(`Lembar "${tab}" tidak ditemukan atau kosong.`);
     return [];
   }
   const header = (grid[0] ?? []).map(key);
@@ -168,7 +158,7 @@ function readTab<T extends Columns>(
   const missing = required.filter((name) => position[name] < 0);
   if (missing.length) {
     issues.push(
-      `Tab "${tab}" tidak punya kolom ${missing.map((name) => `"${columns[name]}"`).join(", ")}. Tab ini dilewati.`,
+      `Lembar "${tab}" tidak punya kolom ${missing.map((name) => `"${columns[name]}"`).join(", ")}. Lembar ini dilewati.`,
     );
     return [];
   }
@@ -182,90 +172,64 @@ function readTab<T extends Columns>(
   });
 }
 
+type MonthEntry = {
+  program: string;
+  year: number;
+  month: number;
+  reached: number;
+  services: number;
+  notes: string[];
+};
+
 export function parseSheetTabs(tabs: SheetTabs): ImpactData {
   const issues: string[] = [];
   const note = (message: string) => issues.push(message);
 
-  // Partners
+  // Programs and, from them, the partners.
   const organizations: ImpactData["organizations"] = [];
-  const partnerByKey = new Map<string, ImpactData["organizations"][number]>();
-  for (const { line, cells } of readTab(
-    tabs,
-    SHEET_TABS.partners,
-    PARTNER_COLUMNS,
-    ["name"],
-    issues,
-  )) {
-    const name = text(cells.name);
-    if (!name) {
-      note(`Mitra baris ${line}: Nama Mitra kosong, baris dilewati.`);
-      continue;
-    }
-    if (partnerByKey.has(key(name))) {
-      note(`Mitra baris ${line}: "${name}" sudah ada di baris lain, baris ini dilewati.`);
-      continue;
-    }
-    const organization = {
-      organization_id: name,
-      name,
-      organization_type: text(cells.type),
-      legal_status: "",
-      province: text(cells.province),
-      city: text(cells.city),
-      active: true,
-      is_demo: false,
-      created_at: STAMP,
-      updated_at: STAMP,
-    };
-    partnerByKey.set(key(name), organization);
-    organizations.push(organization);
-  }
-
-  // Programs
+  const partnerByKey = new Map<string, string>();
   const programs: ImpactData["programs"] = [];
-  const programByCode = new Map<string, ImpactData["programs"][number]>();
+  const programByName = new Map<string, ImpactData["programs"][number]>();
   const programRows = readTab(
     tabs,
     SHEET_TABS.programs,
     PROGRAM_COLUMNS,
-    ["code", "name", "pillar", "partner", "province", "target", "status"],
+    ["name", "pillar", "province", "target", "status"],
     issues,
   );
   for (const { line, cells } of programRows) {
     const where = `Program baris ${line}`;
-    const code = text(cells.code);
     const name = text(cells.name);
-    if (!code || !name) {
-      note(`${where}: Kode Program dan Nama Program wajib diisi, baris dilewati.`);
+    if (!name) {
+      note(`${where}: Nama Program kosong, baris dilewati.`);
       continue;
     }
-    if (programByCode.has(key(code))) {
-      note(`${where}: kode "${code}" sudah dipakai di baris lain, baris ini dilewati.`);
+    if (programByName.has(key(name))) {
+      note(`${where}: "${name}" sudah ada di baris lain, baris ini dilewati.`);
       continue;
     }
     const pillar = PILLARS.find((item) => item.names.includes(key(cells.pillar)));
     if (!pillar) {
-      note(`${where}: pilar "${text(cells.pillar)}" tidak dikenal, baris dilewati.`);
+      note(`${where}: Pilar belum dipilih, baris dilewati.`);
       continue;
     }
     const status = PROGRAM_STATUS[key(cells.status)];
     if (!status) {
-      note(`${where}: status "${text(cells.status)}" tidak dikenal, baris dilewati.`);
+      note(`${where}: Status belum dipilih, baris dilewati.`);
       continue;
     }
     const target = toNumber(cells.target);
     if (target == null || target < 0) {
-      note(`${where}: Target Penerima Manfaat harus angka, baris dilewati.`);
+      note(`${where}: Target Penerima Manfaat harus berupa angka, baris dilewati.`);
       continue;
     }
-    const partnerName = text(cells.partner);
-    let partner = partnerByKey.get(key(partnerName));
-    if (!partner && partnerName) {
-      note(
-        `${where}: mitra "${partnerName}" belum ada di tab Mitra, sementara ditambahkan otomatis.`,
-      );
-      partner = {
-        organization_id: partnerName,
+    const partnerName = text(cells.partner) || "Tanpa mitra";
+    let partnerId = partnerByKey.get(key(partnerName));
+    if (!partnerId) {
+      partnerId = partnerName;
+      partnerByKey.set(key(partnerName), partnerId);
+      organizations.push({
+        organization_id: partnerId,
         name: partnerName,
         organization_type: "",
         legal_status: "",
@@ -275,170 +239,137 @@ export function parseSheetTabs(tabs: SheetTabs): ImpactData {
         is_demo: false,
         created_at: STAMP,
         updated_at: STAMP,
-      };
-      partnerByKey.set(key(partnerName), partner);
-      organizations.push(partner);
+      });
     }
-    if (!partner) {
-      note(`${where}: kolom Mitra kosong, baris dilewati.`);
-      continue;
-    }
-    let progress = toNumber(cells.progress) ?? 0;
-    if (progress > 0 && progress < 1 && !Number.isInteger(progress)) progress *= 100;
-    progress = Math.min(100, Math.max(0, progress));
     const program = {
-      program_id: code,
-      program_code: code,
+      program_id: name,
+      program_code: "",
       name,
       pillar_id: pillar.pillar_id,
-      partner_organization_id: partner.organization_id,
+      partner_organization_id: partnerId,
       province: text(cells.province),
       city: text(cells.city),
       target_beneficiaries: Math.round(target),
       status,
-      progress_percentage: progress,
-      start_date: toIsoDate(cells.start) ?? "",
-      end_date: toIsoDate(cells.end) ?? "",
+      progress_percentage: 0,
+      start_date: "",
+      end_date: "",
       description: text(cells.description),
-      objectives: text(cells.objectives),
+      objectives: "",
       is_demo: false,
       deleted_at: null,
       created_by: null,
       created_at: STAMP,
       updated_at: STAMP,
     };
-    programByCode.set(key(code), program);
+    programByName.set(key(name), program);
     programs.push(program);
   }
 
-  // Monthly reports
-  const reportByPeriod = new Map<string, ImpactData["reports"][number]>();
+  // Monthly reports: new beneficiaries and services per program per month.
+  const byPeriod = new Map<string, MonthEntry>();
   const reportRows = readTab(
     tabs,
     SHEET_TABS.reports,
     REPORT_COLUMNS,
-    ["code", "year", "month", "status", "cumulative", "services"],
+    ["year", "month", "program", "reached", "services"],
     issues,
   );
   for (const { line, cells } of reportRows) {
     const where = `Laporan Bulanan baris ${line}`;
-    const program = programByCode.get(key(cells.code));
+    const program = programByName.get(key(cells.program));
     if (!program) {
       note(
-        `${where}: kode program "${text(cells.code)}" tidak ada di tab Program, baris dilewati.`,
+        text(cells.program)
+          ? `${where}: program "${text(cells.program)}" tidak ada di lembar Program, baris dilewati.`
+          : `${where}: Nama Program belum dipilih, baris dilewati.`,
       );
       continue;
     }
     const year = toNumber(cells.year);
-    const month = toNumber(cells.month);
     if (year == null || !Number.isInteger(year) || year < 2000 || year > 2100) {
-      note(`${where}: Tahun tidak valid, baris dilewati.`);
+      note(`${where}: Tahun belum dipilih, baris dilewati.`);
       continue;
     }
-    if (month == null || !Number.isInteger(month) || month < 1 || month > 12) {
-      note(`${where}: Bulan harus 1 sampai 12, baris dilewati.`);
+    const month = toMonth(cells.month);
+    if (month == null) {
+      note(`${where}: Bulan belum dipilih, baris dilewati.`);
       continue;
     }
-    const status = REPORT_STATUS[key(cells.status)];
-    if (!status) {
-      note(`${where}: status "${text(cells.status)}" tidak dikenal, baris dilewati.`);
-      continue;
-    }
-    const cumulative = toNumber(cells.cumulative);
+    const reached = toNumber(cells.reached);
     const services = toNumber(cells.services);
-    if (status === "verified" && (cumulative == null || services == null)) {
-      note(
-        `${where}: laporan terverifikasi harus punya angka penerima manfaat dan layanan, baris dilewati.`,
-      );
+    if (reached == null && services == null) {
+      note(`${where}: angka penerima manfaat dan layanan masih kosong, baris dilewati.`);
       continue;
     }
-    let verifiedAt: string | null = null;
-    if (status === "verified") {
-      const date = toIsoDate(cells.verifiedAt);
-      if (!date && text(cells.verifiedAt)) {
-        note(`${where}: Tanggal Verifikasi tidak terbaca, dianggap akhir bulan laporan.`);
-      }
-      verifiedAt = `${date ?? iso(year, month + 1, 0)}T00:00:00.000Z`;
+    if ((reached ?? 0) < 0 || (services ?? 0) < 0) {
+      note(`${where}: angka tidak boleh minus, baris dilewati.`);
+      continue;
     }
     const period = `${program.program_id}|${year}|${month}`;
-    if (reportByPeriod.has(period)) {
+    const existing = byPeriod.get(period);
+    if (existing) {
       note(
-        `${where}: laporan ${program.program_code} bulan ${month}/${year} tercatat dua kali, baris paling bawah yang dipakai.`,
+        `${where}: ${program.name} bulan ${MONTHS[month - 1]} ${year} diisi lebih dari satu baris, angkanya dijumlahkan. Hapus salah satu kalau ternyata dobel.`,
       );
+      existing.reached += Math.round(reached ?? 0);
+      existing.services += Math.round(services ?? 0);
+      if (text(cells.note)) existing.notes.push(text(cells.note));
+      continue;
     }
-    reportByPeriod.set(period, {
-      report_id: `${program.program_id}-${year}-${month}`,
-      program_id: program.program_id,
-      report_year: year,
-      report_month: month,
-      status,
-      cumulative_beneficiaries: cumulative == null ? null : Math.round(cumulative),
-      services_delivered: services == null ? null : Math.round(services),
-      reported_beneficiaries: null,
-      progress_percentage: 0,
-      activity_summary: text(cells.note),
+    byPeriod.set(period, {
+      program: program.program_id,
+      year,
+      month,
+      reached: Math.round(reached ?? 0),
+      services: Math.round(services ?? 0),
+      notes: text(cells.note) ? [text(cells.note)] : [],
+    });
+  }
+
+  // Running totals give the beneficiaries reached so far, month by month.
+  const entries = [...byPeriod.values()].sort(
+    (a, b) => a.program.localeCompare(b.program) || a.year - b.year || a.month - b.month,
+  );
+  const reachedSoFar = new Map<string, number>();
+  const reports: ImpactData["reports"] = entries.map((entry) => {
+    const cumulative = (reachedSoFar.get(entry.program) ?? 0) + entry.reached;
+    reachedSoFar.set(entry.program, cumulative);
+    const target = programByName.get(key(entry.program))?.target_beneficiaries ?? 0;
+    return {
+      report_id: `${entry.program}|${entry.year}|${entry.month}`,
+      program_id: entry.program,
+      report_year: entry.year,
+      report_month: entry.month,
+      status: "verified",
+      cumulative_beneficiaries: cumulative,
+      reported_beneficiaries: entry.reached,
+      services_delivered: entry.services,
+      progress_percentage: target > 0 ? Math.round((cumulative / target) * 1000) / 10 : 0,
+      activity_summary: entry.notes.join(" "),
       activities_completed: "",
       challenges: "",
       follow_up_actions: "",
       revision_reason: null,
       submitted_at: null,
-      verified_at: verifiedAt,
+      verified_at: lastDayOfMonth(entry.year, entry.month),
       verified_by: null,
       is_demo: false,
       created_by: null,
       created_at: STAMP,
       updated_at: STAMP,
-    });
-  }
+    };
+  });
 
-  // New beneficiaries per month follow from the cumulative figures.
-  const reports = [...reportByPeriod.values()].sort(
-    (a, b) =>
-      a.program_id.localeCompare(b.program_id) ||
-      a.report_year - b.report_year ||
-      a.report_month - b.report_month,
-  );
-  let previousProgram = "";
-  let previousValue = 0;
-  for (const report of reports) {
-    if (previousProgram !== report.program_id) {
-      previousProgram = report.program_id;
-      previousValue = 0;
-    }
-    const target = programByCode.get(key(report.program_id))?.target_beneficiaries ?? 0;
-    if (report.cumulative_beneficiaries != null) {
-      report.reported_beneficiaries = Math.max(0, report.cumulative_beneficiaries - previousValue);
-      report.progress_percentage =
-        target > 0 ? Math.round((report.cumulative_beneficiaries / target) * 1000) / 10 : 0;
-      previousValue = report.cumulative_beneficiaries;
-    }
-  }
-
-  // Indicators (optional tab)
-  const indicators: ImpactData["indicators"] = [];
-  if (tabs[SHEET_TABS.indicators]?.length) {
-    const rows = readTab(tabs, SHEET_TABS.indicators, INDICATOR_COLUMNS, ["code", "name"], issues);
-    for (const { line, cells } of rows) {
-      const program = programByCode.get(key(cells.code));
-      if (!program) {
-        note(
-          `Indikator baris ${line}: kode program "${text(cells.code)}" tidak ada di tab Program, baris dilewati.`,
-        );
-        continue;
-      }
-      indicators.push({
-        indicator_id: `${program.program_id}-${line}`,
-        program_id: program.program_id,
-        name: text(cells.name),
-        unit: text(cells.unit),
-        target: toNumber(cells.target) ?? 0,
-        baseline: null,
-        measurement_type: "",
-        is_demo: false,
-        created_at: STAMP,
-        updated_at: STAMP,
-      });
-    }
+  // Without a separate progress figure, progress is how far the target is reached.
+  for (const program of programs) {
+    const reached = reachedSoFar.get(program.program_id) ?? 0;
+    program.progress_percentage =
+      program.status === "completed"
+        ? 100
+        : program.target_beneficiaries > 0
+          ? Math.min(100, Math.round((reached / program.target_beneficiaries) * 100))
+          : 0;
   }
 
   const pillars = PILLARS.map((pillar, index) => ({
@@ -456,7 +387,7 @@ export function parseSheetTabs(tabs: SheetTabs): ImpactData {
     organizations,
     programs,
     pillars,
-    indicators,
+    indicators: [],
     reports,
     documents: [],
     mediaArticles: [],

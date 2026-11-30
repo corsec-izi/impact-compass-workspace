@@ -250,7 +250,7 @@ function AccountMenu() {
 }
 
 export function ImpactShell({ children }: { children: ReactNode }) {
-  const { data, isDemo, isLiveLoading, dashboard } = useDashboard();
+  const { data, isDemo, isLiveLoading, dashboard, period } = useDashboard();
   const { t } = useLanguage();
   const { c, format } = useCopy();
   const currentPath = useRouterState({ select: (router) => router.location.pathname });
@@ -327,9 +327,13 @@ export function ImpactShell({ children }: { children: ReactNode }) {
                 )}
                 aria-hidden="true"
               />
-              {dashboard.updatedAt
-                ? c("updated", { date: format.date(dashboard.updatedAt) })
-                : c("noVerified")}
+              {data.source === "sheet" && dashboard.verifiedMonth
+                ? c("dataUntil", {
+                    period: `${format.month(dashboard.verifiedMonth, "long")} ${period.year}`,
+                  })
+                : dashboard.updatedAt
+                  ? c("updated", { date: format.date(dashboard.updatedAt) })
+                  : c("noVerified")}
             </p>
             <div className="flex items-center gap-2.5">
               <Notifications />
