@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FilePlus2,
+  Globe2,
   MapPin,
   Plus,
   Upload,
@@ -169,12 +170,12 @@ export function OverviewPage() {
     .sort((a, b) => b.reach - a.reach)
     .slice(0, 5);
 
-  const quickActions = [
-    { to: "/programs" as const, label: "Add program", icon: Plus, detail: "Start a two-step program draft" },
-    { to: "/partners" as const, label: "Add partner", icon: Building2, detail: "Create an organization record" },
-    { to: "/monitoring" as const, label: "Review reports", icon: ClipboardCheck, detail: `${reportsToReview.length} waiting for review` },
-    { to: "/data-center" as const, label: "Upload documentation", icon: Upload, detail: "Attach field evidence" },
-    { to: "/data-center" as const, label: "Import Excel", icon: FilePlus2, detail: "Preview and validate a workbook" },
+  const quickActions: Array<{ to: "/programs" | "/partners" | "/monitoring" | "/data-center"; label: string; icon: typeof Plus; detail: string }> = [
+    { to: "/programs", label: "Add program", icon: Plus, detail: "Start a two-step program draft" },
+    { to: "/partners", label: "Add partner", icon: Building2, detail: "Create an organization record" },
+    { to: "/monitoring", label: "Review reports", icon: ClipboardCheck, detail: `${reportsToReview.length} waiting for review` },
+    { to: "/data-center", label: "Upload documentation", icon: Upload, detail: "Attach field evidence" },
+    { to: "/data-center", label: "Import Excel", icon: FilePlus2, detail: "Preview and validate a workbook" },
   ];
   const canManage = hasRole("ulz_super_admin") || hasRole("ulz_manager") || hasRole("program_officer");
 

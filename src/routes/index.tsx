@@ -1,23 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ImpactShell } from "@/components/impact-shell";
+import { OverviewPage } from "@/components/overview-page";
+import { impactDataQueryOptions } from "@/lib/impact-data";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(impactDataQueryOptions()),
+  head: () => ({
+    meta: [
+      { title: "Management Overview | ULZ Impact Dashboard" },
+      { name: "description", content: "Monitor program delivery, verified reach, and partner reporting across ULZ initiatives." },
+      { property: "og:title", content: "Management Overview | ULZ Impact Dashboard" },
+      { property: "og:description", content: "Monitor program delivery, verified reach, and partner reporting across ULZ initiatives." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  pendingComponent: () => <div className="p-8 text-sm text-muted-foreground">Loading impact overview…</div>,
+  errorComponent: () => <div role="alert" className="p-8 text-sm text-danger">Impact overview could not be loaded.</div>,
+  notFoundComponent: () => <div className="p-8 text-sm text-muted-foreground">Overview not found.</div>,
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <ImpactShell>
+      <OverviewPage />
+    </ImpactShell>
   );
 }

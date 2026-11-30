@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import type { FileRouteTypes } from "@/routeTree.gen";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
@@ -50,37 +51,55 @@ type WorkspaceFilterContextValue = {
 
 const WorkspaceFilterContext = createContext<WorkspaceFilterContextValue | null>(null);
 
+type WorkspaceRoutePath = FileRouteTypes["to"];
+type WorkspaceNavItem = {
+  to: WorkspaceRoutePath;
+  label: string;
+  icon: typeof LayoutDashboard;
+};
+
 export function useWorkspaceFilters() {
   const context = useContext(WorkspaceFilterContext);
   if (!context) throw new Error("Workspace filters must be used inside ImpactShell");
   return context;
 }
 
-const navGroups = [
+const navGroups: Array<{ label: string; items: WorkspaceNavItem[] }> = [
   {
     label: "Management",
     items: [
-      { to: "/" as const, label: "Overview", icon: LayoutDashboard },
-      { to: "/programs" as const, label: "Program Portfolio", icon: FolderKanban },
-      { to: "/monitoring" as const, label: "Monthly Monitoring", icon: ClipboardCheck },
-      { to: "/partners" as const, label: "Partner Management", icon: UsersRound },
+      { to: "/", label: "Overview", icon: LayoutDashboard },
+      { to: "/programs", label: "Program Portfolio", icon: FolderKanban },
+      { to: "/monitoring", label: "Monthly Monitoring", icon: ClipboardCheck },
+      { to: "/partners", label: "Partner Management", icon: UsersRound },
     ],
   },
   {
     label: "Insights",
     items: [
-      { to: "/analytics" as const, label: "Impact Analytics", icon: ChartNoAxesCombined },
-      { to: "/geography" as const, label: "Geographic Impact", icon: MapPinned },
-      { to: "/media" as const, label: "Media Coverage", icon: Newspaper },
+      { to: "/analytics", label: "Impact Analytics", icon: ChartNoAxesCombined },
+      { to: "/geography", label: "Geographic Impact", icon: MapPinned },
+      { to: "/media", label: "Media Coverage", icon: Newspaper },
     ],
   },
   {
     label: "Workspace",
     items: [
-      { to: "/partner" as const, label: "Partner Portal", icon: Building2 },
-      { to: "/data-center" as const, label: "Data Center", icon: Database },
+      { to: "/partner", label: "Partner Portal", icon: Building2 },
+      { to: "/data-center", label: "Data Center", icon: Database },
     ],
   },
+];
+
+const statusOptions = [
+  ["draft", "Draft"],
+  ["submitted", "Submitted"],
+  ["under_review", "Under review"],
+  ["approved", "Approved"],
+  ["active", "Active"],
+  ["on_hold", "On hold"],
+  ["completed", "Completed"],
+  ["closed", "Closed"],
 ] as const;
 
 const pageTitles: Record<string, string> = {
@@ -113,7 +132,7 @@ const months = [
 ] as const;
 
 function NavLink({ to, label, icon: Icon, currentPath }: {
-  to: string;
+  to: WorkspaceRoutePath;
   label: string;
   icon: typeof LayoutDashboard;
   currentPath: string;
@@ -121,7 +140,7 @@ function NavLink({ to, label, icon: Icon, currentPath }: {
   const active = to === "/" ? currentPath === "/" : currentPath === to || currentPath.startsWith(`${to}/`);
   return (
     <Link
-      to={to as "/"}
+      to={to}
       className={`group flex min-h-10 items-center gap-3 rounded-md px-3 text-sm transition-colors ${
         active
           ? "bg-sidebar-accent text-sidebar-accent-foreground"
@@ -196,11 +215,7 @@ function GlobalFilters({ filters, setFilter, organizations, pillars, programs }:
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">Any status</SelectItem>
-          {[
-            ["draft", "Draft"], ["submitted", "Submitted"], ["under_review", "Under review"],
-            ["approved", "Approved"], ["active", "Active"], ["on_hold", "On hold"],
-            ["completed", "Completed"], ["closed", "Closed"],
-          ].map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+          {statusOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
         </SelectContent>
       </Select>
     </div>

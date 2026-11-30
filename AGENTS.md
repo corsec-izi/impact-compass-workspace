@@ -32,5 +32,6 @@ use the editor.
 ## Project architecture
 
 - Use TanStack file-based routes with shared internal and partner shells; separate URLs keep navigation deep-linkable and access boundaries clear.
+- Use one shared notice for dashboard destinations that are not implemented yet, so links never lead to blank pages.
 - Keep account storage minimal: a protected user-to-role mapping with an optional organization scope enforces access without profile or preference records.
 - Keep news discovery in a dedicated module with a managed 12-hour schedule and provider configuration; never synthesize media results.
