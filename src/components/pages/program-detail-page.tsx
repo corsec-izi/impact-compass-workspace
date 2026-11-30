@@ -64,6 +64,7 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
   const trend = verified.length
     ? monthlyTrend(reports, { year: period.year, month: Math.max(...verified) })
     : [];
+  const fromSheet = data.source === "sheet";
   const indicators = data.indicators.filter((item) => item.program_id === program.program_id);
   const partner = data.organizations.find(
     (item) => item.organization_id === program.partner_organization_id,
@@ -78,7 +79,7 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
       value: summary.achievement === null ? "-" : `${summary.achievement}%`,
     },
     { icon: Layers, label: c("services"), value: format.number(summary.services) },
-    { icon: Activity, label: c("progress"), value: `${summary.progress}%` },
+    ...(fromSheet ? [] : [{ icon: Activity, label: c("progress"), value: `${summary.progress}%` }]),
   ];
   const day = (value: string) => format.date(`${value.slice(0, 10)}T00:00:00+07:00`);
 
@@ -92,7 +93,9 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
               {translatePillarName(pillar.label, locale)}
             </span>
           )}
-          <span className="text-xs text-muted-foreground">{program.program_code}</span>
+          {program.program_code && (
+            <span className="text-xs text-muted-foreground">{program.program_code}</span>
+          )}
           <StatusPill status={program.status} />
         </div>
         <h2 className="mt-2 text-2xl font-bold leading-snug">{program.name}</h2>
@@ -107,11 +110,13 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
             <span className="sr-only">{c("location")}:</span>
             {program.city}, {program.province}
           </li>
-          <li className="flex items-center gap-1.5">
-            <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="sr-only">{c("timeline")}:</span>
-            {day(program.start_date)} - {day(program.end_date)}
-          </li>
+          {program.start_date && program.end_date && (
+            <li className="flex items-center gap-1.5">
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">{c("timeline")}:</span>
+              {day(program.start_date)} - {day(program.end_date)}
+            </li>
+          )}
         </ul>
       </Panel>
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -132,34 +137,45 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
         <Panel>
           <PanelHeader title={c("trendTitle")} />
           <TrendChart data={trend} />
-          <p className="mt-3 text-[11px] text-muted-foreground">{c("trendHelp")}</p>
+          {data.source !== "sheet" && (
+            <p className="mt-3 text-[11px] text-muted-foreground">{c("trendHelp")}</p>
+          )}
         </Panel>
         <Panel className="space-y-5">
           <div>
             <h3 className="text-sm font-bold">{c("about")}</h3>
-            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{program.description}</p>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+              {program.description || "-"}
+            </p>
           </div>
-          <div>
-            <h3 className="text-sm font-bold">{c("objectives")}</h3>
-            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{program.objectives}</p>
-          </div>
-          <div>
-            <h3 className="text-sm font-bold">{c("indicators")}</h3>
-            {indicators.length ? (
-              <ul className="mt-2 space-y-2">
-                {indicators.map((item) => (
-                  <li key={item.indicator_id} className="rounded-xl bg-muted px-3 py-2">
-                    <p className="text-sm font-medium">{item.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {c("indicatorTarget", { value: format.number(item.target), unit: item.unit })}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-1.5 text-sm text-muted-foreground">{c("noIndicators")}</p>
-            )}
-          </div>
+          {program.objectives && (
+            <div>
+              <h3 className="text-sm font-bold">{c("objectives")}</h3>
+              <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{program.objectives}</p>
+            </div>
+          )}
+          {!fromSheet && (
+            <div>
+              <h3 className="text-sm font-bold">{c("indicators")}</h3>
+              {indicators.length ? (
+                <ul className="mt-2 space-y-2">
+                  {indicators.map((item) => (
+                    <li key={item.indicator_id} className="rounded-xl bg-muted px-3 py-2">
+                      <p className="text-sm font-medium">{item.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {c("indicatorTarget", {
+                          value: format.number(item.target),
+                          unit: item.unit,
+                        })}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1.5 text-sm text-muted-foreground">{c("noIndicators")}</p>
+              )}
+            </div>
+          )}
           <div>
             <div className="mb-2 flex justify-between text-xs">
               <span>
@@ -181,8 +197,13 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
                   <th scope="col" className="py-2 pr-3 font-medium">
                     {c("month")}
                   </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    {c("status")}
+                  <th
+                    scope="col"
+                    className={
+                      fromSheet ? "py-2 pr-3 text-right font-medium" : "py-2 pr-3 font-medium"
+                    }
+                  >
+                    {fromSheet ? c("newBeneficiaries") : c("status")}
                   </th>
                   <th scope="col" className="py-2 pr-3 text-right font-medium">
                     {c("cumulativeReach")}
@@ -198,9 +219,15 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
                     <th scope="row" className="py-2.5 pr-3 text-left font-semibold">
                       {format.month(report.report_month, "long")}
                     </th>
-                    <td className="py-2.5 pr-3">
-                      <StatusPill status={report.status} />
-                    </td>
+                    {fromSheet ? (
+                      <td className="py-2.5 pr-3 text-right tabular-nums">
+                        {format.number(report.reported_beneficiaries ?? 0)}
+                      </td>
+                    ) : (
+                      <td className="py-2.5 pr-3">
+                        <StatusPill status={report.status} />
+                      </td>
+                    )}
                     <td className="py-2.5 pr-3 text-right tabular-nums">
                       {report.cumulative_beneficiaries == null
                         ? "-"

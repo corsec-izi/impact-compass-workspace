@@ -1,4 +1,4 @@
-import type { ImpactData } from "@/lib/impact-data";
+import type { ImpactData } from "@/lib/impact-types";
 import { sumLatestReportedReach } from "@/lib/impact-metrics";
 
 /** Reporting period: January up to and including `month` of `year`. */
@@ -6,7 +6,8 @@ export type Period = { year: number; month: number };
 
 export type Program = ImpactData["programs"][number];
 export type Report = ImpactData["reports"][number];
-type DashboardData = Pick<ImpactData, "organizations" | "programs" | "pillars" | "reports">;
+type DashboardData = Pick<ImpactData, "organizations" | "programs" | "pillars" | "reports"> &
+  Partial<Pick<ImpactData, "source">>;
 
 const AWAITING = new Set(["submitted", "under_review"]);
 const FINISHED = new Set(["completed", "closed"]);
@@ -207,7 +208,12 @@ export function buildDashboard(data: DashboardData, period: Period) {
     provinces,
     summaries,
     attention: {
-      programs: summaries.filter((summary) => needsAttention(summary.program)),
+      // The spreadsheet has no separate progress figure, so only paused programs are flagged.
+      programs: summaries.filter((summary) =>
+        data.source === "sheet"
+          ? summary.program.status === "on_hold"
+          : needsAttention(summary.program),
+      ),
       awaiting: awaiting.length,
       missing: missing.length,
     },

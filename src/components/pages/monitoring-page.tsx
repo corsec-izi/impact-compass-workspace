@@ -11,7 +11,9 @@ type Filter = "awaiting" | "verified" | "all";
 export function MonitoringPage() {
   const { data, dashboard, period } = useDashboard();
   const { c, format } = useCopy();
-  const [filter, setFilter] = useState<Filter>("awaiting");
+  const fromSheet = data.source === "sheet";
+  const [chosen, setFilter] = useState<Filter>("awaiting");
+  const filter: Filter = fromSheet ? "all" : chosen;
   const programs = new Map(
     dashboard.summaries.map((item) => [item.program.program_id, item.program]),
   );
@@ -36,23 +38,27 @@ export function MonitoringPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedControl<Filter>
-          label={c("status")}
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: "awaiting", label: c("filterAwaiting") },
-            { value: "verified", label: c("filterVerified") },
-            { value: "all", label: c("filterAll") },
-          ]}
-        />
+        {fromSheet ? (
+          <span />
+        ) : (
+          <SegmentedControl<Filter>
+            label={c("status")}
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: "awaiting", label: c("filterAwaiting") },
+              { value: "verified", label: c("filterVerified") },
+              { value: "all", label: c("filterAll") },
+            ]}
+          />
+        )}
         <p className="text-xs text-muted-foreground" role="status">
           {c("reportCount", { count: rows.length })}
         </p>
       </div>
       <p className="flex items-start gap-2 rounded-xl bg-accent px-3 py-2.5 text-xs leading-5 text-accent-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        {c("reviewNeedsSignIn")}
+        {fromSheet ? c("sheetSourceNote") : c("reviewNeedsSignIn")}
       </p>
       {dashboard.attention.missing > 0 && (
         <p className="rounded-xl bg-warning/18 px-3 py-2.5 text-xs font-semibold text-warning-strong">
@@ -98,7 +104,7 @@ export function MonitoringPage() {
                     </span>
                   </p>
                   <div className="col-start-3 row-start-1 justify-self-end md:col-start-auto md:row-start-auto md:justify-self-start">
-                    <StatusPill status={report.status} />
+                    {!fromSheet && <StatusPill status={report.status} />}
                   </div>
                 </li>
               );

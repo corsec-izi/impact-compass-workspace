@@ -250,7 +250,7 @@ function AccountMenu() {
 }
 
 export function ImpactShell({ children }: { children: ReactNode }) {
-  const { isDemo, isLiveLoading, dashboard } = useDashboard();
+  const { data, isDemo, isLiveLoading, dashboard, period } = useDashboard();
   const { t } = useLanguage();
   const { c, format } = useCopy();
   const currentPath = useRouterState({ select: (router) => router.location.pathname });
@@ -327,9 +327,13 @@ export function ImpactShell({ children }: { children: ReactNode }) {
                 )}
                 aria-hidden="true"
               />
-              {dashboard.updatedAt
-                ? c("updated", { date: format.date(dashboard.updatedAt) })
-                : c("noVerified")}
+              {data.source === "sheet" && dashboard.verifiedMonth
+                ? c("dataUntil", {
+                    period: `${format.month(dashboard.verifiedMonth, "long")} ${period.year}`,
+                  })
+                : dashboard.updatedAt
+                  ? c("updated", { date: format.date(dashboard.updatedAt) })
+                  : c("noVerified")}
             </p>
             <div className="flex items-center gap-2.5">
               <Notifications />
@@ -343,6 +347,19 @@ export function ImpactShell({ children }: { children: ReactNode }) {
               <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-warning/18 px-3 py-1.5 text-xs font-semibold text-warning-strong">
                 {isLiveLoading ? t("shell.loading") : c("demoNote")}
               </p>
+            )}
+            {data.issues.length > 0 && (
+              <details className="mb-3 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning-strong">
+                <summary className="cursor-pointer font-semibold">
+                  {c("sheetIssues", { count: data.issues.length })}
+                </summary>
+                <p className="mt-2 text-foreground">{c("sheetIssuesHelp")}</p>
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-foreground">
+                  {data.issues.map((issue) => (
+                    <li key={issue}>{issue}</li>
+                  ))}
+                </ul>
+              </details>
             )}
             {children}
           </div>

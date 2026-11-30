@@ -12,6 +12,13 @@ const id = {
   updated: "Terverifikasi terakhir: {{date}}",
   noVerified: "Belum ada laporan terverifikasi",
   skipToContent: "Lompat ke konten",
+  dataUntil: "Data sampai {{period}}",
+  newBeneficiaries: "Penerima manfaat baru",
+  sheetSourceNote:
+    "Data diambil dari spreadsheet master. Semua angka yang diisi admin langsung dihitung.",
+  sheetIssues: "{{count}} catatan dari spreadsheet master",
+  sheetIssuesHelp:
+    "Baris berikut dilewati atau disesuaikan. Perbaiki di spreadsheet, perubahan tampil dalam 5 menit.",
   openMenu: "Buka menu",
   accountMenu: "Menu akun",
   notifications: "Notifikasi",
@@ -31,7 +38,7 @@ const id = {
   locationsOfPrograms: "lokasi program",
   trendLabel: "Tren {{label}}",
   pillarTitle: "Capaian Dampak per Pilar Program",
-  pillarHelpReach: "Persentase adalah penerima manfaat terverifikasi dibanding target pilar.",
+  pillarHelpReach: "Persentase adalah penerima manfaat dibanding target pilar.",
   pillarHelpServices:
     "Persentase adalah porsi dari seluruh layanan. Layanan tidak memiliki target.",
   metricToggle: "Pilih ukuran",
@@ -43,7 +50,7 @@ const id = {
   provinces: "Provinsi",
   programs: "Program",
   spotlight: "Sorotan Program",
-  spotlightEmpty: "Sorotan muncul setelah ada laporan terverifikasi.",
+  spotlightEmpty: "Sorotan muncul setelah ada laporan bulanan.",
   previousSpotlight: "Sorotan sebelumnya",
   nextSpotlight: "Sorotan berikutnya",
   openProgram: "Lihat program",
@@ -86,7 +93,7 @@ const id = {
   filterAll: "Semua",
   reviewNeedsSignIn:
     "Daftar ini hanya untuk dilihat. Verifikasi laporan memerlukan login, yang belum tersedia.",
-  verifiedReach: "Penerima manfaat terverifikasi",
+  verifiedReach: "Penerima manfaat",
   trendTitle: "Perkembangan kumulatif",
   trendHelp: "Hanya laporan terverifikasi yang dihitung.",
   targetVsReach: "Target dan capaian per pilar",
@@ -106,13 +113,13 @@ const id = {
   cumulativeReach: "Penerima manfaat (kumulatif)",
   cumulativeServices: "Layanan (kumulatif)",
   monthlyServices: "Layanan per bulan",
-  noTrend: "Grafik muncul setelah ada laporan terverifikasi.",
+  noTrend: "Grafik muncul setelah ada laporan bulanan.",
   pillar: "Pilar",
   program: "Program",
   documentType: "Jenis",
   lastSearch: "Pencarian terakhir: {{date}}",
   overlapNote:
-    "Penerima manfaat dijumlahkan dari laporan terverifikasi tiap program. Satu orang bisa tercatat di lebih dari satu program.",
+    "Penerima manfaat dijumlahkan dari laporan tiap program. Satu orang bisa tercatat di lebih dari satu program.",
 };
 
 export type CopyKey = keyof typeof id;
@@ -127,6 +134,13 @@ const en: Record<CopyKey, string> = {
   updated: "Last verified: {{date}}",
   noVerified: "No verified reports yet",
   skipToContent: "Skip to content",
+  dataUntil: "Data up to {{period}}",
+  newBeneficiaries: "New beneficiaries",
+  sheetSourceNote:
+    "Figures come from the master spreadsheet. Every number the admin enters is counted straight away.",
+  sheetIssues: "{{count}} notes from the master spreadsheet",
+  sheetIssuesHelp:
+    "These rows were skipped or adjusted. Fix them in the spreadsheet; changes appear within 5 minutes.",
   openMenu: "Open menu",
   accountMenu: "Account menu",
   notifications: "Notifications",
@@ -146,7 +160,7 @@ const en: Record<CopyKey, string> = {
   locationsOfPrograms: "program locations",
   trendLabel: "{{label}} trend",
   pillarTitle: "Impact by Program Pillar",
-  pillarHelpReach: "Percentages compare verified beneficiaries with the pillar target.",
+  pillarHelpReach: "Percentages compare beneficiaries with the pillar target.",
   pillarHelpServices:
     "Percentages are each pillar's share of all services. Services have no target.",
   metricToggle: "Choose measure",
@@ -158,7 +172,7 @@ const en: Record<CopyKey, string> = {
   provinces: "Provinces",
   programs: "Programs",
   spotlight: "Program Spotlight",
-  spotlightEmpty: "A spotlight appears once a report is verified.",
+  spotlightEmpty: "A spotlight appears once a monthly report is in.",
   previousSpotlight: "Previous spotlight",
   nextSpotlight: "Next spotlight",
   openProgram: "Open program",
@@ -201,7 +215,7 @@ const en: Record<CopyKey, string> = {
   filterAll: "All",
   reviewNeedsSignIn:
     "This list is view only. Verifying reports requires sign-in, which is not available yet.",
-  verifiedReach: "Verified beneficiaries",
+  verifiedReach: "Beneficiaries",
   trendTitle: "Cumulative progress",
   trendHelp: "Only verified reports are counted.",
   targetVsReach: "Target and results by pillar",
@@ -221,13 +235,13 @@ const en: Record<CopyKey, string> = {
   cumulativeReach: "Beneficiaries (cumulative)",
   cumulativeServices: "Services (cumulative)",
   monthlyServices: "Services per month",
-  noTrend: "The chart appears once a report is verified.",
+  noTrend: "The chart appears once a monthly report is in.",
   pillar: "Pillar",
   program: "Program",
   documentType: "Type",
   lastSearch: "Last search: {{date}}",
   overlapNote:
-    "Beneficiaries are summed from each program's verified reports. One person may be counted in more than one program.",
+    "Beneficiaries are summed from each program's reports. One person may be counted in more than one program.",
 };
 
 const dictionaries: Record<Locale, Record<CopyKey, string>> = { id, en };

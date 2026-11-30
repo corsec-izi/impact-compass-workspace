@@ -16,7 +16,7 @@ export function MediaPage() {
   const visible = articles.filter(
     (article) => filter === "all" || article.relevance_status === filter,
   );
-  const lastRun = (data.mediaSyncLogs as Array<{ started_at: string }>)[0]?.started_at;
+  const lastRun = data.mediaSyncLogs[0]?.started_at;
 
   return (
     <div className="space-y-4">

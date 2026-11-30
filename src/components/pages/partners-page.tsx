@@ -37,7 +37,9 @@ export function PartnersPage() {
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-muted-foreground">{c("partnerViewNote")}</p>
+      <p className="text-xs text-muted-foreground">
+        {data.source === "sheet" ? c("sheetSourceNote") : c("partnerViewNote")}
+      </p>
       <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {partners.map((partner) => (
           <li key={partner.organization.organization_id} className="min-w-0">
@@ -69,7 +71,11 @@ export function PartnersPage() {
                 ))}
               </dl>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Pill tone="verified">{c("verifiedCount", { count: partner.verified })}</Pill>
+                <Pill tone="verified">
+                  {data.source === "sheet"
+                    ? c("reportCount", { count: partner.verified })
+                    : c("verifiedCount", { count: partner.verified })}
+                </Pill>
                 {partner.awaiting > 0 && (
                   <Pill tone="submitted">{c("awaitingCount", { count: partner.awaiting })}</Pill>
                 )}
