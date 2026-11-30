@@ -33,16 +33,31 @@ import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/components/auth-context";
 import { useImpactWorkspaceData } from "@/hooks/use-impact-data";
 import { useWorkspaceFilters } from "@/components/impact-shell";
+import { translatePillarName, translateRoleName, useLanguage } from "@/components/language-provider";
+import type { MessageKey, Translator } from "@/components/language-provider";
 import {
   getLatestVerifiedByProgram,
   sumLatestReportedReach,
   sumVerifiedServices,
 } from "@/lib/impact-metrics";
 
-const numberFormat = new Intl.NumberFormat("en-US");
-const monthLabels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const statusMessageKeys: Record<string, MessageKey> = {
+  draft: "status.draft",
+  submitted: "status.submitted",
+  under_review: "status.underReview",
+  approved: "status.approved",
+  active: "status.active",
+  on_hold: "status.onHold",
+  completed: "status.completed",
+  closed: "status.closed",
+  verified: "status.verified",
+  rejected: "status.rejected",
+  revision_required: "status.revisionRequired",
+};
 
-function statusLabel(status: string) {
+function statusLabel(status: string, t: Translator) {
+  const key = statusMessageKeys[status];
+  if (key) return t(key);
   return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
@@ -89,8 +104,20 @@ function ProgramProgress({ value }: { value: number }) {
 
 export function OverviewPage() {
   const { data, isDemo } = useImpactWorkspaceData();
+  const { locale, t } = useLanguage();
   const { filters } = useWorkspaceFilters();
-  const { user, hasRole } = useAuth();
+  const { user, roles, hasRole } = useAuth();
+  const numberFormat = new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US");
+  const primaryRole = roles[0];
+  const roleLabel = primaryRole
+    ? translateRoleName(primaryRole.roleKey, primaryRole.label, locale)
+    : t("shell.noRole");
+  const monthLabels = locale === "id"
+    ? ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+    : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthFullLabels = locale === "id"
+    ? ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+    : ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const year = Number(filters.year) || 2026;
   const month = filters.month === "all" ? 12 : Number(filters.month);
   const organizationById = useMemo(
@@ -130,7 +157,7 @@ export function OverviewPage() {
         services: periodReports.reduce((sum, report) => sum + (report.services_delivered ?? 0), 0),
       };
     });
-  }, [reports, year]);
+  }, [reports, year, locale]);
 
   const pillarCards = data.pillars.map((pillar) => {
     const pillarPrograms = programs.filter((program) => program.pillar_id === pillar.pillar_id);
@@ -171,11 +198,11 @@ export function OverviewPage() {
     .slice(0, 5);
 
   const quickActions: Array<{ to: "/programs" | "/partners" | "/monitoring" | "/data-center"; label: string; icon: typeof Plus; detail: string }> = [
-    { to: "/programs", label: "Add program", icon: Plus, detail: "Start a two-step program draft" },
-    { to: "/partners", label: "Add partner", icon: Building2, detail: "Create an organization record" },
-    { to: "/monitoring", label: "Review reports", icon: ClipboardCheck, detail: `${reportsToReview.length} waiting for review` },
-    { to: "/data-center", label: "Upload documentation", icon: Upload, detail: "Attach field evidence" },
-    { to: "/data-center", label: "Import Excel", icon: FilePlus2, detail: "Preview and validate a workbook" },
+    { to: "/programs", label: t("overview.addProgram"), icon: Plus, detail: t("overview.addProgramDescription") },
+    { to: "/partners", label: t("overview.addPartner"), icon: Building2, detail: t("overview.addPartnerDescription") },
+    { to: "/monitoring", label: t("overview.reviewQueue"), icon: ClipboardCheck, detail: t("overview.reviewQueueDescription", { count: reportsToReview.length }) },
+    { to: "/data-center", label: t("overview.uploadEvidence"), icon: Upload, detail: t("overview.uploadEvidenceDescription") },
+    { to: "/data-center", label: t("overview.importExcel"), icon: FilePlus2, detail: t("overview.importExcelDescription") },
   ];
   const canManage = hasRole("ulz_super_admin") || hasRole("ulz_manager") || hasRole("program_officer");
 
@@ -183,40 +210,40 @@ export function OverviewPage() {
     <div className="space-y-7">
       {isDemo && (
         <div className="flex flex-col gap-2 rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-medium text-foreground">DEMO DATA · These example records are not operational ULZ results.</p>
-          <Link to="/auth" className="inline-flex items-center gap-1 text-xs font-semibold text-primary">Sign in for assigned access <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+          <p className="font-medium text-foreground">{t("overview.demoBanner")}</p>
+          <Link to="/auth" className="inline-flex items-center gap-1 text-xs font-semibold text-primary">{t("overview.signInAssigned")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
         </div>
       )}
 
       <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase text-success">Permata Bank Syariah</p>
-          <h2 className="mt-1 text-3xl font-semibold">Every program. Every beneficiary. Every impact.</h2>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">A clear view of implementation progress, reported reach, and verified services across partner programs.</p>
+          <p className="text-xs font-semibold uppercase text-success">{t("overview.brand")}</p>
+          <h2 className="mt-1 text-3xl font-semibold">{t("overview.headline")}</h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{t("overview.description")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline"><Link to="/programs">View program portfolio <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></Button>
-          <Button asChild><Link to="/monitoring"><ClipboardCheck className="h-4 w-4" aria-hidden="true" /> Review reports</Link></Button>
+          <Button asChild variant="outline"><Link to="/programs">{t("overview.viewPortfolio")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></Button>
+          <Button asChild><Link to="/monitoring"><ClipboardCheck className="h-4 w-4" aria-hidden="true" /> {t("overview.reviewReports")}</Link></Button>
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Impact summary">
-        <MetricCard label="Reported reach" value={numberFormat.format(reach)} note="Latest verified program totals; overlap may occur" icon={UsersRound} trend="up" />
-        <MetricCard label="Services delivered" value={numberFormat.format(services)} note={filters.month === "all" ? `Verified in ${year}` : `Verified in ${monthLabels[month - 1]} ${year}`} icon={Activity} trend="up" />
-        <MetricCard label="Active programs" value={numberFormat.format(activePrograms.length)} note="Currently implementing" icon={ClipboardCheck} />
-        <MetricCard label="Completed programs" value={numberFormat.format(completedPrograms.length)} note="Marked complete in the portfolio" icon={CheckCircle2} />
-        <MetricCard label="Active partners" value={numberFormat.format(activePartners)} note="Organizations with active programs" icon={Building2} />
-        <MetricCard label="Provinces reached" value={numberFormat.format(provincesReached)} note="With approved, active, or completed programs" icon={MapPin} />
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={t("overview.summaryAria")}>
+        <MetricCard label={t("overview.reportedReach")} value={numberFormat.format(reach)} note={t("overview.latestVerifiedNote")} icon={UsersRound} trend="up" />
+        <MetricCard label={t("overview.servicesDelivered")} value={numberFormat.format(services)} note={filters.month === "all" ? t("overview.verifiedInYear", { year }) : t("overview.verifiedInMonth", { month: monthFullLabels[month - 1] ?? monthFullLabels[0] ?? "", year })} icon={Activity} trend="up" />
+        <MetricCard label={t("overview.activePrograms")} value={numberFormat.format(activePrograms.length)} note={t("overview.currentlyImplementing")} icon={ClipboardCheck} />
+        <MetricCard label={t("overview.completedPrograms")} value={numberFormat.format(completedPrograms.length)} note={t("overview.markedComplete")} icon={CheckCircle2} />
+        <MetricCard label={t("overview.activePartners")} value={numberFormat.format(activePartners)} note={t("overview.organizationsWithActivePrograms")} icon={Building2} />
+        <MetricCard label={t("overview.provincesReached")} value={numberFormat.format(provincesReached)} note={t("overview.approvedActiveCompleted")} icon={MapPin} />
       </section>
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.9fr)]">
         <Card className="rounded-md border-border shadow-[var(--shadow-soft)]">
           <CardHeader className="flex flex-row items-start justify-between gap-4 pb-2">
             <div>
-              <CardTitle className="text-lg">Monthly impact activity</CardTitle>
-              <p className="mt-1 text-xs text-muted-foreground">Verified service interactions and reported monthly beneficiary additions, {year}</p>
+              <CardTitle className="text-lg">{t("overview.monthlyActivity")}</CardTitle>
+              <p className="mt-1 text-xs text-muted-foreground">{t("overview.monthlyActivityDescription", { year })}</p>
             </div>
-            <Badge variant="outline" className="shrink-0">Verified reports</Badge>
+            <Badge variant="outline" className="shrink-0">{t("overview.verifiedReports")}</Badge>
           </CardHeader>
           <CardContent className="pt-4">
             <div className="h-[260px] w-full">
@@ -231,15 +258,15 @@ export function OverviewPage() {
                   <CartesianGrid stroke="var(--border)" vertical={false} />
                   <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
                   <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="reportedReach" name="Reported monthly reach" stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#reachFill)" />
-                  <Area type="monotone" dataKey="services" name="Verified services" stroke="var(--chart-2)" strokeWidth={2.5} fill="transparent" />
+                  <Tooltip formatter={(value, name) => [numberFormat.format(Number(value)), name]} />
+                  <Area type="monotone" dataKey="reportedReach" name={t("overview.reportedMonthlyAdditions")} stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#reachFill)" />
+                  <Area type="monotone" dataKey="services" name={t("overview.verifiedServiceInteractions")} stroke="var(--chart-2)" strokeWidth={2.5} fill="transparent" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-chart-1" />Reported beneficiary additions (program-level)</span>
-              <span className="inline-flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-chart-2" />Verified service interactions</span>
+              <span className="inline-flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-chart-1" />{t("overview.reportedBeneficiaryAdditions")}</span>
+              <span className="inline-flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-chart-2" />{t("overview.verifiedServicesLegend")}</span>
             </div>
           </CardContent>
         </Card>
@@ -247,31 +274,31 @@ export function OverviewPage() {
         <Card className="rounded-md border-border shadow-[var(--shadow-soft)]">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between gap-3">
-              <CardTitle className="text-lg">Reporting attention</CardTitle>
-              <Badge variant="outline" className="border-warning/30 bg-warning/10 text-warning">{reportsToReview.length + missingReports.length} items</Badge>
+              <CardTitle className="text-lg">{t("overview.reportingAttention")}</CardTitle>
+              <Badge variant="outline" className="border-warning/30 bg-warning/10 text-warning">{t("overview.items", { count: reportsToReview.length + missingReports.length })}</Badge>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">Items that need a monitoring follow-up</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("overview.followUpItems")}</p>
           </CardHeader>
           <CardContent className="space-y-3 pt-3">
             <Link to="/monitoring" className="flex items-start gap-3 rounded-md border border-border p-3 transition-colors hover:bg-muted/50">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-warning/10 text-warning"><ClipboardCheck className="h-4 w-4" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">Reports awaiting review</span><span className="mt-1 block text-xs text-muted-foreground">{reportsToReview.length} partner reports submitted for verification</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{t("overview.reportsAwaitingReview")}</span><span className="mt-1 block text-xs text-muted-foreground">{t("overview.reportsSubmittedForVerification", { count: reportsToReview.length })}</span></span>
               <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
             <Link to="/monitoring" className="flex items-start gap-3 rounded-md border border-border p-3 transition-colors hover:bg-muted/50">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-info/10 text-info"><Activity className="h-4 w-4" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">Reporting period not started</span><span className="mt-1 block text-xs text-muted-foreground">{missingReports.length} active programs have no report for this period</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{t("overview.reportingPeriodNotStarted")}</span><span className="mt-1 block text-xs text-muted-foreground">{t("overview.programsWithoutReport", { count: missingReports.length })}</span></span>
               <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
             {programs.filter((program) => program.status === "under_review").slice(0, 2).map((program) => (
               <Link key={program.program_id} to="/programs/$programId" params={{ programId: program.program_id }} className="flex items-start gap-3 rounded-md border border-border p-3 transition-colors hover:bg-muted/50">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-danger/10 text-danger"><ArrowDownRight className="h-4 w-4" aria-hidden="true" /></span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{program.name}</span><span className="mt-1 block text-xs text-muted-foreground">Program status requires a management decision</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{program.name}</span><span className="mt-1 block text-xs text-muted-foreground">{t("overview.programNeedsDecision")}</span></span>
                 <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </Link>
             ))}
             <Button asChild variant="ghost" className="w-full justify-between px-2">
-              <Link to="/monitoring">Open monitoring queue <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+              <Link to="/monitoring">{t("overview.openMonitoringQueue")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
             </Button>
           </CardContent>
         </Card>
@@ -279,22 +306,22 @@ export function OverviewPage() {
 
       <section>
         <div className="mb-3 flex items-end justify-between gap-4">
-          <div><h3 className="text-xl font-semibold">Impact by pillar</h3><p className="mt-1 text-xs text-muted-foreground">Program-specific indicators; figures are not used to compare unlike interventions.</p></div>
-          <Button asChild variant="ghost" size="sm"><Link to="/analytics">Open analytics <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></Button>
+          <div><h3 className="text-xl font-semibold">{t("overview.impactByPillar")}</h3><p className="mt-1 text-xs text-muted-foreground">{t("overview.pillarDescription")}</p></div>
+          <Button asChild variant="ghost" size="sm"><Link to="/analytics">{t("overview.openAnalytics")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></Button>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-5">
           {pillarCards.map(({ pillar, programs: count, reach: pillarReach, services: pillarServices, progress }) => (
             <Card key={pillar.pillar_id} className="rounded-md border-border shadow-[var(--shadow-soft)]">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0"><p className="truncate text-sm font-semibold">{pillar.label}</p><p className="mt-1 text-xs text-muted-foreground">{count} programs</p></div>
+                  <div className="min-w-0"><p className="truncate text-sm font-semibold">{translatePillarName(pillar.label, locale)}</p><p className="mt-1 text-xs text-muted-foreground">{t("overview.programsCount", { count })}</p></div>
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full bg-${pillar.color_token}`} />
                 </div>
                 <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-3">
-                  <div><p className="text-[11px] text-muted-foreground">Reported reach</p><p className="mt-1 text-base font-semibold tabular-nums">{numberFormat.format(pillarReach)}</p></div>
-                  <div><p className="text-[11px] text-muted-foreground">Services</p><p className="mt-1 text-base font-semibold tabular-nums">{numberFormat.format(pillarServices)}</p></div>
+                  <div><p className="text-[11px] text-muted-foreground">{t("overview.reportedReach")}</p><p className="mt-1 text-base font-semibold tabular-nums">{numberFormat.format(pillarReach)}</p></div>
+                  <div><p className="text-[11px] text-muted-foreground">{t("overview.services")}</p><p className="mt-1 text-base font-semibold tabular-nums">{numberFormat.format(pillarServices)}</p></div>
                 </div>
-                <div className="mt-4 flex items-center justify-between gap-3 text-xs"><span className="text-muted-foreground">Median implementation progress</span><span className="font-semibold tabular-nums">{Math.round(progress)}%</span></div>
+                <div className="mt-4 flex items-center justify-between gap-3 text-xs"><span className="text-muted-foreground">{t("overview.medianProgress")}</span><span className="font-semibold tabular-nums">{Math.round(progress)}%</span></div>
                 <div className="mt-2"><ProgramProgress value={progress} /></div>
               </CardContent>
             </Card>
@@ -305,26 +332,26 @@ export function OverviewPage() {
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.9fr)]">
         <Card className="rounded-md border-border shadow-[var(--shadow-soft)]">
           <CardHeader className="flex flex-row items-center justify-between gap-4 pb-2">
-            <div><CardTitle className="text-lg">Partner reach snapshot</CardTitle><p className="mt-1 text-xs text-muted-foreground">Ranked by latest verified program-level reach; compliance remains visible for context.</p></div>
-            <Button asChild variant="outline" size="sm"><Link to="/partners">Directory <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link></Button>
+            <div><CardTitle className="text-lg">{t("overview.partnerSnapshot")}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{t("overview.partnerSnapshotDescription")}</p></div>
+            <Button asChild variant="outline" size="sm"><Link to="/partners">{t("overview.directory")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link></Button>
           </CardHeader>
           <CardContent className="pt-2">
             <div className="divide-y divide-border">
               {partnerRanks.map((partner, index) => (
                 <div key={partner.organization.organization_id} className="grid grid-cols-[32px_minmax(0,1fr)_92px_100px] items-center gap-3 py-3">
                   <span className="text-xs font-semibold text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="min-w-0"><span className="block truncate text-sm font-medium">{partner.organization.name}</span><span className="mt-0.5 block text-xs text-muted-foreground">{partner.programCount} programs · {partner.organization.province}</span></span>
-                  <span className="text-right"><span className="block text-sm font-semibold tabular-nums">{numberFormat.format(partner.reach)}</span><span className="text-[11px] text-muted-foreground">reported reach</span></span>
-                  <span className="text-right"><span className="block text-sm font-semibold tabular-nums">{partner.compliance}%</span><span className="text-[11px] text-muted-foreground">report status</span></span>
+                  <span className="min-w-0"><span className="block truncate text-sm font-medium">{partner.organization.name}</span><span className="mt-0.5 block text-xs text-muted-foreground">{t("overview.programsCount", { count: partner.programCount })} · {partner.organization.province}</span></span>
+                  <span className="text-right"><span className="block text-sm font-semibold tabular-nums">{numberFormat.format(partner.reach)}</span><span className="text-[11px] text-muted-foreground">{t("overview.reportedReach")}</span></span>
+                  <span className="text-right"><span className="block text-sm font-semibold tabular-nums">{partner.compliance}%</span><span className="text-[11px] text-muted-foreground">{t("overview.reportStatus")}</span></span>
                 </div>
               ))}
-              {partnerRanks.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No partner records match the selected filters.</p>}
+              {partnerRanks.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">{t("overview.noPartnerMatches")}</p>}
             </div>
           </CardContent>
         </Card>
 
         <Card className="rounded-md border-border shadow-[var(--shadow-soft)]">
-          <CardHeader className="pb-2"><CardTitle className="text-lg">Quick actions</CardTitle><p className="mt-1 text-xs text-muted-foreground">Review and monitor partner-submitted information.</p></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-lg">{t("overview.quickActions")}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{t("overview.quickActionsDescription")}</p></CardHeader>
           <CardContent className="space-y-1 pt-2">
             {quickActions.map(({ to, label, icon: Icon, detail }) => (
               <Link key={label} to={to} className="flex items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/70">
@@ -333,34 +360,34 @@ export function OverviewPage() {
                 <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </Link>
             ))}
-            {!canManage && user && <p className="pt-2 text-xs text-muted-foreground">Your account is {"roleLabel"} until an authorized ULZ administrator assigns workspace access.</p>}
-            <Link to="/geography" className="mt-2 flex items-center gap-3 rounded-md border border-border p-3 text-sm transition-colors hover:bg-muted/50"><Globe2 className="h-4 w-4 text-info" aria-hidden="true" /> Coverage from program locations <ArrowRight className="ml-auto h-4 w-4" aria-hidden="true" /></Link>
+            {!canManage && user && <p className="pt-2 text-xs text-muted-foreground">{t("overview.accountNeedsRole", { role: roleLabel })}</p>}
+            <Link to="/geography" className="mt-2 flex items-center gap-3 rounded-md border border-border p-3 text-sm transition-colors hover:bg-muted/50"><Globe2 className="h-4 w-4 text-info" aria-hidden="true" /> {t("overview.coverageFromLocations")} <ArrowRight className="ml-auto h-4 w-4" aria-hidden="true" /></Link>
           </CardContent>
         </Card>
       </section>
 
       <section>
         <div className="mb-3 flex items-center justify-between gap-4">
-          <div><h3 className="text-xl font-semibold">Program performance</h3><p className="mt-1 text-xs text-muted-foreground">Latest implementation progress by program.</p></div>
-          <Button asChild variant="ghost" size="sm"><Link to="/programs">All programs <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></Button>
+          <div><h3 className="text-xl font-semibold">{t("overview.programPerformance")}</h3><p className="mt-1 text-xs text-muted-foreground">{t("overview.latestProgressByProgram")}</p></div>
+          <Button asChild variant="ghost" size="sm"><Link to="/programs">{t("overview.allPrograms")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></Button>
         </div>
         <Card className="rounded-md border-border shadow-[var(--shadow-soft)]">
           <CardContent className="grid grid-cols-1 gap-0 divide-y divide-border p-0 md:grid-cols-2 md:divide-x md:divide-y-0">
             <div className="p-4 md:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3"><p className="text-sm font-semibold">Programs requiring attention</p><Badge variant="outline" className={statusStyle("under_review")}>{programs.filter((program) => program.status === "under_review" || program.status === "on_hold").length}</Badge></div>
+              <div className="mb-4 flex items-center justify-between gap-3"><p className="text-sm font-semibold">{t("overview.programsNeedingAttention")}</p><Badge variant="outline" className={statusStyle("under_review")}>{programs.filter((program) => program.status === "under_review" || program.status === "on_hold").length}</Badge></div>
               <div className="space-y-4">
                 {programs.filter((program) => program.status === "under_review" || program.status === "on_hold").slice(0, 3).map((program) => (
                   <Link key={program.program_id} to="/programs/$programId" params={{ programId: program.program_id }} className="block rounded-md p-1 transition-colors hover:bg-muted/50">
-                    <div className="mb-2 flex items-center justify-between gap-3"><span className="truncate text-sm font-medium">{program.name}</span><Badge variant="outline" className={statusStyle(program.status)}>{statusLabel(program.status)}</Badge></div>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{program.program_code}</span><span>{Number(program.progress_percentage)}% progress</span></div>
+                    <div className="mb-2 flex items-center justify-between gap-3"><span className="truncate text-sm font-medium">{program.name}</span><Badge variant="outline" className={statusStyle(program.status)}>{statusLabel(program.status, t)}</Badge></div>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{program.program_code}</span><span>{Number(program.progress_percentage)}% {t("overview.progress")}</span></div>
                     <div className="mt-2"><ProgramProgress value={Number(program.progress_percentage)} /></div>
                   </Link>
                 ))}
-                {programs.every((program) => program.status !== "under_review" && program.status !== "on_hold") && <p className="py-5 text-sm text-muted-foreground">No programs are currently flagged by status.</p>}
+                {programs.every((program) => program.status !== "under_review" && program.status !== "on_hold") && <p className="py-5 text-sm text-muted-foreground">{t("overview.noProgramsFlagged")}</p>}
               </div>
             </div>
             <div className="p-4 md:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3"><p className="text-sm font-semibold">Target and reported reach</p><span className="text-xs text-muted-foreground">Latest verified cumulative values</span></div>
+              <div className="mb-4 flex items-center justify-between gap-3"><p className="text-sm font-semibold">{t("overview.targetAndReportedReach")}</p><span className="text-xs text-muted-foreground">{t("overview.latestCumulativeValues")}</span></div>
               <div className="h-[220px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.pillars.map((pillar) => {
@@ -369,7 +396,10 @@ export function OverviewPage() {
                     const pillarReports = reports.filter((report) => ids.has(report.program_id));
                     const latest = getLatestVerifiedByProgram(pillarReports, year, month);
                     return {
-                      pillar: pillar.label.length > 10 ? pillar.label.slice(0, 9) + "…" : pillar.label,
+                      pillar: (() => {
+                        const label = translatePillarName(pillar.label, locale);
+                        return label.length > 10 ? label.slice(0, 9) + "…" : label;
+                      })(),
                       target: pillarPrograms.reduce((sum, program) => sum + program.target_beneficiaries, 0),
                       actual: latest.reduce((sum, report) => sum + (report.cumulative_beneficiaries ?? 0), 0),
                     };
@@ -377,9 +407,9 @@ export function OverviewPage() {
                     <CartesianGrid stroke="var(--border)" vertical={false} />
                     <XAxis dataKey="pillar" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} />
-                    <Tooltip />
-                    <Bar dataKey="target" name="Beneficiary target" fill="var(--chart-4)" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="actual" name="Latest verified reported" fill="var(--chart-2)" radius={[3, 3, 0, 0]} />
+                    <Tooltip formatter={(value, name) => [numberFormat.format(Number(value)), name]} />
+                    <Bar dataKey="target" name={t("overview.target")} fill="var(--chart-4)" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="actual" name={t("overview.latestVerifiedReported")} fill="var(--chart-2)" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -388,7 +418,7 @@ export function OverviewPage() {
         </Card>
       </section>
 
-      {isDemo && <p className="text-xs leading-5 text-muted-foreground">Reported reach is the sum of each program’s latest verified cumulative report. People may appear in multiple programs; cross-program identities are not deduplicated in this demo.</p>}
+      {isDemo && <p className="text-xs leading-5 text-muted-foreground">{t("overview.overlapNote")}</p>}
     </div>
   );
 }

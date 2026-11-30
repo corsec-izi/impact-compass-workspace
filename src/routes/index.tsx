@@ -1,25 +1,33 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ImpactShell } from "@/components/impact-shell";
+import { useLanguage } from "@/components/language-provider";
 import { OverviewPage } from "@/components/overview-page";
+import { getRouteHead } from "@/components/language-provider";
 import { impactDataQueryOptions } from "@/lib/impact-data";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(impactDataQueryOptions()),
-  head: () => ({
-    meta: [
-      { title: "Management Overview | ULZ Impact Dashboard" },
-      { name: "description", content: "Monitor program delivery, verified reach, and partner reporting across ULZ initiatives." },
-      { property: "og:title", content: "Management Overview | ULZ Impact Dashboard" },
-      { property: "og:description", content: "Monitor program delivery, verified reach, and partner reporting across ULZ initiatives." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  pendingComponent: () => <div className="p-8 text-sm text-muted-foreground">Loading impact overview…</div>,
-  errorComponent: () => <div role="alert" className="p-8 text-sm text-danger">Impact overview could not be loaded.</div>,
-  notFoundComponent: () => <div className="p-8 text-sm text-muted-foreground">Overview not found.</div>,
+  head: () => getRouteHead("/"),
+  pendingComponent: OverviewPending,
+  errorComponent: OverviewError,
+  notFoundComponent: OverviewNotFound,
   component: Index,
 });
+
+function OverviewPending() {
+  const { t } = useLanguage();
+  return <div className="p-8 text-sm text-muted-foreground">{t("page.loadingOverview")}</div>;
+}
+
+function OverviewError() {
+  const { t } = useLanguage();
+  return <div role="alert" className="p-8 text-sm text-danger">{t("page.overviewLoadError")}</div>;
+}
+
+function OverviewNotFound() {
+  const { t } = useLanguage();
+  return <div className="p-8 text-sm text-muted-foreground">{t("page.overviewNotFound")}</div>;
+}
 
 function Index() {
   return (
