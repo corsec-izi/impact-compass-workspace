@@ -1,12 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { WorkspaceRouteNotice } from "@/components/workspace-route-notice";
+import { ImpactShell } from "@/components/impact-shell";
 import { getRouteHead } from "@/components/language-provider";
+import { MediaPage } from "@/components/pages/media-page";
+import { WorkspaceError, WorkspacePending } from "@/components/workspace-page";
+import { impactDataQueryOptions } from "@/lib/impact-data";
 
 export const Route = createFileRoute("/media")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(impactDataQueryOptions()),
   head: () => getRouteHead("/media"),
-  component: MediaPage,
+  pendingComponent: WorkspacePending,
+  errorComponent: WorkspaceError,
+  component: RouteComponent,
 });
 
-function MediaPage() {
-  return <WorkspaceRouteNotice titleKey="page.media" descriptionKey="notice.mediaDescription" />;
+function RouteComponent() {
+  return (
+    <ImpactShell>
+      <MediaPage />
+    </ImpactShell>
+  );
 }

@@ -12,6 +12,7 @@ describe("App routing", () => {
     "/auth",
     "/analytics",
     "/data-center",
+    "/documentation",
     "/geography",
     "/media",
     "/monitoring",

@@ -1,12 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { WorkspaceRouteNotice } from "@/components/workspace-route-notice";
+import { ImpactShell } from "@/components/impact-shell";
 import { getRouteHead } from "@/components/language-provider";
+import { AnalyticsPage } from "@/components/pages/analytics-page";
+import { WorkspaceError, WorkspacePending } from "@/components/workspace-page";
+import { impactDataQueryOptions } from "@/lib/impact-data";
 
 export const Route = createFileRoute("/analytics")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(impactDataQueryOptions()),
   head: () => getRouteHead("/analytics"),
-  component: AnalyticsPage,
+  pendingComponent: WorkspacePending,
+  errorComponent: WorkspaceError,
+  component: RouteComponent,
 });
 
-function AnalyticsPage() {
-  return <WorkspaceRouteNotice titleKey="page.analytics" descriptionKey="notice.analyticsDescription" />;
+function RouteComponent() {
+  return (
+    <ImpactShell>
+      <AnalyticsPage />
+    </ImpactShell>
+  );
 }

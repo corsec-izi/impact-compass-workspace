@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DataCenterRouteImport } from './routes/data-center'
+import { Route as DocumentationRouteImport } from './routes/documentation'
 import { Route as GeographyRouteImport } from './routes/geography'
 import { Route as MediaRouteImport } from './routes/media'
 import { Route as MonitoringRouteImport } from './routes/monitoring'
@@ -39,6 +40,11 @@ const AuthRoute = AuthRouteImport.update({
 const DataCenterRoute = DataCenterRouteImport.update({
   id: '/data-center',
   path: '/data-center',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocumentationRoute = DocumentationRouteImport.update({
+  id: '/documentation',
+  path: '/documentation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GeographyRoute = GeographyRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AnalyticsRoute
   '/auth': typeof AuthRoute
   '/data-center': typeof DataCenterRoute
+  '/documentation': typeof DocumentationRoute
   '/geography': typeof GeographyRoute
   '/media': typeof MediaRoute
   '/monitoring': typeof MonitoringRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/analytics': typeof AnalyticsRoute
   '/auth': typeof AuthRoute
   '/data-center': typeof DataCenterRoute
+  '/documentation': typeof DocumentationRoute
   '/geography': typeof GeographyRoute
   '/media': typeof MediaRoute
   '/monitoring': typeof MonitoringRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/analytics': typeof AnalyticsRoute
   '/auth': typeof AuthRoute
   '/data-center': typeof DataCenterRoute
+  '/documentation': typeof DocumentationRoute
   '/geography': typeof GeographyRoute
   '/media': typeof MediaRoute
   '/monitoring': typeof MonitoringRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/auth'
     | '/data-center'
+    | '/documentation'
     | '/geography'
     | '/media'
     | '/monitoring'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/auth'
     | '/data-center'
+    | '/documentation'
     | '/geography'
     | '/media'
     | '/monitoring'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/auth'
     | '/data-center'
+    | '/documentation'
     | '/geography'
     | '/media'
     | '/monitoring'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   AnalyticsRoute: typeof AnalyticsRoute
   AuthRoute: typeof AuthRoute
   DataCenterRoute: typeof DataCenterRoute
+  DocumentationRoute: typeof DocumentationRoute
   GeographyRoute: typeof GeographyRoute
   MediaRoute: typeof MediaRoute
   MonitoringRoute: typeof MonitoringRoute
@@ -200,6 +213,13 @@ declare module '@tanstack/react-router' {
       path: '/data-center'
       fullPath: '/data-center'
       preLoaderRoute: typeof DataCenterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/documentation': {
+      id: '/documentation'
+      path: '/documentation'
+      fullPath: '/documentation'
+      preLoaderRoute: typeof DocumentationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/geography': {
@@ -271,6 +291,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnalyticsRoute: AnalyticsRoute,
   AuthRoute: AuthRoute,
   DataCenterRoute: DataCenterRoute,
+  DocumentationRoute: DocumentationRoute,
   GeographyRoute: GeographyRoute,
   MediaRoute: MediaRoute,
   MonitoringRoute: MonitoringRoute,
