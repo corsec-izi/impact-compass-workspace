@@ -44,3 +44,11 @@ with the headers from the template:
 Every row counts as checked; there is no review status. Beneficiaries reached so far are
 the running total of Penerima Manfaat Baru. Rows that cannot be read are skipped and listed
 at the top of the dashboard.
+
+## News about UPZDK Permata Bank Syariah
+
+The "Berita & Media" page searches Google News on the server and keeps only articles about
+UPZDK Permata Bank Syariah (Permata together with zakat or social-program words). Results
+are reused for 30 minutes and the page refreshes itself every 15 minutes. Nothing is made
+up: when Google News cannot be reached, the last good search or an empty state is shown.
+Set `NEWS_QUERIES` (phrases separated by `|`) to change the search phrases.
