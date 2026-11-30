@@ -8,6 +8,11 @@ const mapAliases: Record<string, string> = {
   "daerah istimewa yogyakarta": "yogyakarta",
   "di yogyakarta": "yogyakarta",
   "kepulauan bangka belitung": "bangka belitung",
+  // Provinces formed after the map was drawn share the shape of their former province.
+  "papua tengah": "papua",
+  "papua pegunungan": "papua",
+  "papua selatan": "papua",
+  "papua barat daya": "papua barat",
 };
 
 export function mapProvinceId(name: string) {

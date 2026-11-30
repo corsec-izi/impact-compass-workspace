@@ -12,6 +12,9 @@ const id = {
   updated: "Terverifikasi terakhir: {{date}}",
   noVerified: "Belum ada laporan terverifikasi",
   skipToContent: "Lompat ke konten",
+  sheetIssues: "{{count}} catatan dari spreadsheet master",
+  sheetIssuesHelp:
+    "Baris berikut dilewati atau disesuaikan. Perbaiki di spreadsheet, perubahan tampil dalam 5 menit.",
   openMenu: "Buka menu",
   accountMenu: "Menu akun",
   notifications: "Notifikasi",
@@ -127,6 +130,9 @@ const en: Record<CopyKey, string> = {
   updated: "Last verified: {{date}}",
   noVerified: "No verified reports yet",
   skipToContent: "Skip to content",
+  sheetIssues: "{{count}} notes from the master spreadsheet",
+  sheetIssuesHelp:
+    "These rows were skipped or adjusted. Fix them in the spreadsheet; changes appear within 5 minutes.",
   openMenu: "Open menu",
   accountMenu: "Account menu",
   notifications: "Notifications",

@@ -1,4 +1,4 @@
-import type { ImpactData } from "@/lib/impact-data";
+import type { ImpactData } from "@/lib/impact-types";
 import { sumLatestReportedReach } from "@/lib/impact-metrics";
 
 /** Reporting period: January up to and including `month` of `year`. */
