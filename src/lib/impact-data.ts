@@ -2,23 +2,70 @@ import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { fetchSheetTabs, sheetConfigFromEnv } from "@/lib/google-sheets";
+import {
+  DOCUMENTATION_FOLDER,
+  extractFolderId,
+  fetchPhoto,
+  listDocumentation,
+} from "@/lib/google-drive";
+import type { DrivePhoto } from "@/lib/google-drive";
+import { fetchSheetTabs, getAccessToken, sheetConfigFromEnv } from "@/lib/google-sheets";
+import type { SheetConfig } from "@/lib/google-sheets";
 import type { ImpactData } from "@/lib/impact-types";
-import { parseSheetTabs } from "@/lib/sheet-data";
+import { attachDocumentation, parseSheetTabs } from "@/lib/sheet-data";
 
 export type { ImpactData };
 
 /** How long one read of the spreadsheet is reused before reading it again. */
 const SHEET_CACHE_MS = 5 * 60 * 1000;
-let sheetCache: { at: number; data: ImpactData } | null = null;
+let sheetCache: { at: number; data: ImpactData; photos: Map<string, DrivePhoto> } | null = null;
+let tokenCache: { token: string; until: number } | null = null;
+
+async function serviceToken(config: SheetConfig) {
+  if (tokenCache && Date.now() < tokenCache.until) return tokenCache.token;
+  const token = await getAccessToken(config);
+  tokenCache = { token, until: Date.now() + 50 * 60 * 1000 };
+  return token;
+}
+
+async function readDocumentation(token: string) {
+  const override = process.env["GOOGLE_DRIVE_FOLDER_ID"]?.trim();
+  try {
+    const listing = await listDocumentation(token, override ? extractFolderId(override) : null);
+    return { listing, issue: null };
+  } catch (error) {
+    console.error("[impact-data] documentation folder read failed", error);
+    return {
+      listing: { root: null, folders: [], photos: [] },
+      issue:
+        "Foto dokumentasi belum bisa dibaca dari Google Drive. Pastikan Google Drive API sudah diaktifkan untuk akun layanan.",
+    };
+  }
+}
 
 async function loadSheetData(): Promise<ImpactData | null> {
   const config = sheetConfigFromEnv(process.env);
   if (!config) return null;
   if (sheetCache && Date.now() - sheetCache.at < SHEET_CACHE_MS) return sheetCache.data;
   try {
-    const data = parseSheetTabs(await fetchSheetTabs(config));
-    sheetCache = { at: Date.now(), data };
+    const token = await serviceToken(config);
+    const [tabs, documentation] = await Promise.all([
+      fetchSheetTabs(config, fetch, token),
+      readDocumentation(token),
+    ]);
+    let data = attachDocumentation(parseSheetTabs(tabs), documentation.listing);
+    if (documentation.issue) data = { ...data, issues: [...data.issues, documentation.issue] };
+    else if (!documentation.listing.root) {
+      data = {
+        ...data,
+        issues: [
+          ...data.issues,
+          `Folder "${DOCUMENTATION_FOLDER}" belum dibagikan ke akun layanan, jadi foto dokumentasi belum tampil.`,
+        ],
+      };
+    }
+    const photos = new Map(documentation.listing.photos.map((photo) => [photo.id, photo]));
+    sheetCache = { at: Date.now(), data, photos };
     return data;
   } catch (error) {
     console.error("[impact-data] spreadsheet read failed", error);
@@ -26,6 +73,17 @@ async function loadSheetData(): Promise<ImpactData | null> {
     if (sheetCache) return sheetCache.data;
     throw new Error("Impact data is temporarily unavailable.");
   }
+}
+
+/** Picture bytes for a photo that belongs to a program; anything else is refused. */
+export async function loadDocumentationPhoto(id: string, width: number) {
+  const config = sheetConfigFromEnv(process.env);
+  if (!config) return null;
+  const data = await loadSheetData();
+  if (!data?.documents.some((document) => document.document_id === id)) return null;
+  const photo = sheetCache?.photos.get(id);
+  if (!photo) return null;
+  return fetchPhoto(await serviceToken(config), photo, width);
 }
 
 export const loadDemoImpactData = createServerFn({ method: "GET" }).handler(

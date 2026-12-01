@@ -21,6 +21,7 @@ import { Route as PartnerRouteImport } from './routes/partner'
 import { Route as PartnersRouteImport } from './routes/partners'
 import { Route as ProgramsRouteImport } from './routes/programs'
 import { Route as ProgramsProgramIdRouteImport } from './routes/programs.$programId'
+import { Route as ApiFotoPhotoIdRouteImport } from './routes/api/foto.$photoId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +83,11 @@ const ProgramsProgramIdRoute = ProgramsProgramIdRouteImport.update({
   path: '/$programId',
   getParentRoute: () => ProgramsRoute,
 } as any)
+const ApiFotoPhotoIdRoute = ApiFotoPhotoIdRouteImport.update({
+  id: '/api/foto/$photoId',
+  path: '/api/foto/$photoId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/partners': typeof PartnersRoute
   '/programs': typeof ProgramsRouteWithChildren
   '/programs/$programId': typeof ProgramsProgramIdRoute
+  '/api/foto/$photoId': typeof ApiFotoPhotoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/partners': typeof PartnersRoute
   '/programs': typeof ProgramsRouteWithChildren
   '/programs/$programId': typeof ProgramsProgramIdRoute
+  '/api/foto/$photoId': typeof ApiFotoPhotoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/partners': typeof PartnersRoute
   '/programs': typeof ProgramsRouteWithChildren
   '/programs/$programId': typeof ProgramsProgramIdRoute
+  '/api/foto/$photoId': typeof ApiFotoPhotoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/partners'
     | '/programs'
     | '/programs/$programId'
+    | '/api/foto/$photoId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/partners'
     | '/programs'
     | '/programs/$programId'
+    | '/api/foto/$photoId'
   id:
     | '__root__'
     | '/'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/partners'
     | '/programs'
     | '/programs/$programId'
+    | '/api/foto/$photoId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -183,6 +195,7 @@ export interface RootRouteChildren {
   PartnerRoute: typeof PartnerRoute
   PartnersRoute: typeof PartnersRoute
   ProgramsRoute: typeof ProgramsRouteWithChildren
+  ApiFotoPhotoIdRoute: typeof ApiFotoPhotoIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -271,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProgramsProgramIdRouteImport
       parentRoute: typeof ProgramsRoute
     }
+    '/api/foto/$photoId': {
+      id: '/api/foto/$photoId'
+      path: '/api/foto/$photoId'
+      fullPath: '/api/foto/$photoId'
+      preLoaderRoute: typeof ApiFotoPhotoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -298,6 +318,7 @@ const rootRouteChildren: RootRouteChildren = {
   PartnerRoute: PartnerRoute,
   PartnersRoute: PartnersRoute,
   ProgramsRoute: ProgramsRouteWithChildren,
+  ApiFotoPhotoIdRoute: ApiFotoPhotoIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

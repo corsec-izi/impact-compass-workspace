@@ -17,6 +17,7 @@ import {
   PanelHeader,
   pillarStyle,
 } from "@/components/dashboard/primitives";
+import { PhotoGrid } from "@/components/dashboard/photo-grid";
 import { StatusPill } from "@/components/dashboard/status-pill";
 import { TrendChart } from "@/components/dashboard/trend-chart";
 import { translatePillarName } from "@/components/language-provider";
@@ -65,6 +66,9 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
     ? monthlyTrend(reports, { year: period.year, month: Math.max(...verified) })
     : [];
   const fromSheet = data.source === "sheet";
+  const photos = data.documents.filter(
+    (item) => item.program_id === program.program_id && item.approved_for_publication,
+  );
   const indicators = data.indicators.filter((item) => item.program_id === program.program_id);
   const partner = data.organizations.find(
     (item) => item.organization_id === program.partner_organization_id,
@@ -187,6 +191,12 @@ export function ProgramDetailPage({ programId }: { programId: string }) {
           </div>
         </Panel>
       </div>
+      {photos.length > 0 && (
+        <Panel>
+          <PanelHeader title={c("documentation")} />
+          <PhotoGrid photos={photos} />
+        </Panel>
+      )}
       <Panel>
         <PanelHeader title={c("reportHistory")} />
         {history.length ? (

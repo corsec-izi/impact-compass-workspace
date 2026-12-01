@@ -396,3 +396,54 @@ export function parseSheetTabs(tabs: SheetTabs): ImpactData {
     issues: shown,
   };
 }
+
+/** Links photos from the Drive documentation folder to programs by folder name. */
+export function attachDocumentation(
+  data: ImpactData,
+  listing: {
+    root: { id: string } | null;
+    folders: Array<{ id: string; name: string }>;
+    photos: Array<{
+      id: string;
+      name: string;
+      mimeType: string;
+      createdTime: string;
+      parents?: string[];
+      imageMediaMetadata?: { time?: string };
+    }>;
+  },
+): ImpactData {
+  const issues: string[] = [];
+  const programs = new Map(data.programs.map((program) => [key(program.name), program]));
+  const programByFolder = new Map<string, ImpactData["programs"][number]>();
+  for (const folder of listing.folders) {
+    const program = programs.get(key(folder.name));
+    if (program) programByFolder.set(folder.id, program);
+    else {
+      issues.push(
+        `Folder dokumentasi "${folder.name}" tidak sama dengan nama program mana pun, fotonya belum ditampilkan.`,
+      );
+    }
+  }
+  const documents: ImpactData["documents"] = listing.photos.flatMap((photo) => {
+    const program = (photo.parents ?? []).map((id) => programByFolder.get(id)).find(Boolean);
+    if (!program) return [];
+    return [
+      {
+        document_id: photo.id,
+        program_id: program.program_id,
+        organization_id: program.partner_organization_id,
+        report_id: null,
+        storage_path: photo.id,
+        file_name: photo.name,
+        mime_type: photo.mimeType,
+        document_type: "photo",
+        approved_for_publication: true,
+        is_demo: false,
+        uploaded_by: null,
+        created_at: photo.createdTime,
+      },
+    ];
+  });
+  return { ...data, documents, issues: [...data.issues, ...issues] };
+}
