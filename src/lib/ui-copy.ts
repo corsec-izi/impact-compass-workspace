@@ -103,6 +103,11 @@ const id = {
   trendHelp: "Hanya laporan terverifikasi yang dihitung.",
   targetVsReach: "Target dan capaian per pilar",
   documentationEmptyTitle: "Belum ada dokumentasi yang disetujui",
+  documentationEmptySheet: "Belum ada foto dokumentasi",
+  documentationHow:
+    'Tambah foto lewat folder Google Drive "Dokumentasi Dashboard ULZ": buka subfolder dengan nama program, lalu seret fotonya ke sana. Foto tampil di sini dalam 5 menit.',
+  photoCount: "{{count}} foto",
+  documentation: "Dokumentasi",
   documentationEmptyText:
     "Foto dan berkas tampil di sini setelah diunggah dan disetujui untuk publikasi.",
   loading: "Memuat data…",
@@ -230,6 +235,11 @@ const en: Record<CopyKey, string> = {
   trendHelp: "Only verified reports are counted.",
   targetVsReach: "Target and results by pillar",
   documentationEmptyTitle: "No approved documentation yet",
+  documentationEmptySheet: "No documentation photos yet",
+  documentationHow:
+    'Add photos through the Google Drive folder "Dokumentasi Dashboard ULZ": open the subfolder named after the program and drop the photos in. They appear here within 5 minutes.',
+  photoCount: "{{count}} photos",
+  documentation: "Documentation",
   documentationEmptyText:
     "Photos and files appear here after they are uploaded and approved for publication.",
   loading: "Loading data…",

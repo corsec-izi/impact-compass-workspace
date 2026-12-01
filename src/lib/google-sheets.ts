@@ -14,7 +14,10 @@ export type SheetConfig = {
 };
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-const SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
+const SCOPE = [
+  "https://www.googleapis.com/auth/spreadsheets.readonly",
+  "https://www.googleapis.com/auth/drive.readonly",
+].join(" ");
 
 export function sheetConfigFromEnv(env: Record<string, string | undefined>): SheetConfig | null {
   const spreadsheetId = env["GOOGLE_SHEET_ID"]?.trim();
@@ -71,10 +74,8 @@ async function signedAssertion(config: SheetConfig, now: number) {
   return `${header}.${claims}.${base64Url(new Uint8Array(signature))}`;
 }
 
-export async function fetchSheetTabs(
-  config: SheetConfig,
-  fetcher: typeof fetch = fetch,
-): Promise<SheetTabs> {
+/** Signs in as the service account; the token reads Sheets and Drive, never writes. */
+export async function getAccessToken(config: SheetConfig, fetcher: typeof fetch = fetch) {
   const assertion = await signedAssertion(config, Math.floor(Date.now() / 1000));
   const tokenResponse = await fetcher(TOKEN_URL, {
     method: "POST",
@@ -87,6 +88,15 @@ export async function fetchSheetTabs(
   if (!tokenResponse.ok) throw new Error(`Google sign-in failed (${tokenResponse.status})`);
   const { access_token: token } = (await tokenResponse.json()) as { access_token?: string };
   if (!token) throw new Error("Google sign-in returned no token");
+  return token;
+}
+
+export async function fetchSheetTabs(
+  config: SheetConfig,
+  fetcher: typeof fetch = fetch,
+  accessToken?: string,
+): Promise<SheetTabs> {
+  const token = accessToken ?? (await getAccessToken(config, fetcher));
 
   const tabs = Object.values(SHEET_TABS);
   const query = new URLSearchParams({

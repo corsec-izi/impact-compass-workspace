@@ -1,54 +1,64 @@
 import { Link } from "@tanstack/react-router";
-import { FileText, FolderOpen } from "lucide-react";
+import { FolderOpen, Info } from "lucide-react";
 import { EmptyState, Panel } from "@/components/dashboard/primitives";
+import { PhotoGrid } from "@/components/dashboard/photo-grid";
 import { useDashboard } from "@/hooks/use-dashboard";
 import { useCopy } from "@/lib/ui-copy";
 
 export function DocumentationPage() {
   const { data } = useDashboard();
-  const { c, format } = useCopy();
-  const programs = new Map(data.programs.map((item) => [item.program_id, item.name]));
+  const { c } = useCopy();
+  const fromSheet = data.source === "sheet";
   const documents = data.documents.filter((item) => item.approved_for_publication);
+  const groups = data.programs
+    .map((program) => ({
+      program,
+      photos: documents.filter((item) => item.program_id === program.program_id),
+    }))
+    .filter((group) => group.photos.length > 0);
 
-  if (!documents.length) {
+  const hint = fromSheet && (
+    <p className="flex items-start gap-2 rounded-xl bg-accent px-3 py-2.5 text-xs leading-5 text-accent-foreground">
+      <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      {c("documentationHow")}
+    </p>
+  );
+
+  if (!groups.length) {
     return (
-      <EmptyState
-        icon={FolderOpen}
-        title={c("documentationEmptyTitle")}
-        text={c("documentationEmptyText")}
-      />
+      <div className="space-y-4">
+        {hint}
+        <EmptyState
+          icon={FolderOpen}
+          title={fromSheet ? c("documentationEmptySheet") : c("documentationEmptyTitle")}
+          text={fromSheet ? c("documentationHow") : c("documentationEmptyText")}
+        />
+      </div>
     );
   }
 
   return (
-    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {documents.map((item) => (
-        <li key={item.document_id} className="min-w-0">
-          <Panel className="flex h-full gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
-              <FileText className="h-5 w-5" aria-hidden="true" />
+    <div className="space-y-4">
+      {hint}
+      {groups.map(({ program, photos }) => (
+        <Panel key={program.program_id}>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-base font-bold">
+              <Link
+                to="/programs/$programId"
+                params={{ programId: program.program_id }}
+                className="hover:text-primary hover:underline"
+              >
+                {program.name}
+              </Link>
+            </h2>
+            <span className="text-xs text-muted-foreground">
+              {c("photoCount", { count: photos.length })}
             </span>
-            <div className="min-w-0">
-              <h2 className="break-words text-sm font-bold">{item.file_name}</h2>
-              <p className="text-xs capitalize text-muted-foreground">
-                {item.document_type.replaceAll("_", " ")}
-              </p>
-              {programs.has(item.program_id) && (
-                <Link
-                  to="/programs/$programId"
-                  params={{ programId: item.program_id }}
-                  className="mt-1 block text-xs font-semibold text-primary hover:underline"
-                >
-                  {programs.get(item.program_id)}
-                </Link>
-              )}
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {format.date(item.created_at)}
-              </p>
-            </div>
-          </Panel>
-        </li>
+          </div>
+          <PhotoGrid photos={photos} />
+        </Panel>
       ))}
-    </ul>
+    </div>
   );
 }

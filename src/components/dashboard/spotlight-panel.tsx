@@ -10,7 +10,9 @@ import {
   UsersRound,
 } from "lucide-react";
 import { Panel, PanelHeader, pillarStyle } from "@/components/dashboard/primitives";
+import { photoUrl } from "@/components/dashboard/photo-grid";
 import { translatePillarName } from "@/components/language-provider";
+import { useDashboard } from "@/hooks/use-dashboard";
 import type { Dashboard } from "@/lib/dashboard-model";
 import { useCopy } from "@/lib/ui-copy";
 
@@ -22,6 +24,13 @@ export function SpotlightPanel({ dashboard }: { dashboard: Dashboard }) {
   const move = (step: number) => setIndex((current) => (current + step + count) % count);
   const style = item ? pillarStyle(item.pillarId) : null;
   const Icon = style?.icon;
+  const { data } = useDashboard();
+  const photo = item
+    ? data.documents.find(
+        (document) =>
+          document.program_id === item.program.program_id && document.approved_for_publication,
+      )
+    : undefined;
   const arrow =
     "flex h-9 w-9 items-center justify-center rounded-full border border-border text-primary hover:bg-accent";
 
@@ -57,15 +66,19 @@ export function SpotlightPanel({ dashboard }: { dashboard: Dashboard }) {
         <article
           className="relative flex min-h-64 flex-1 flex-col justify-end overflow-hidden rounded-xl p-4 text-white"
           style={{
-            background: `linear-gradient(150deg, color-mix(in oklab, ${style.color} 72%, black), color-mix(in oklab, var(--primary) 88%, black))`,
+            background: photo
+              ? `linear-gradient(180deg, rgb(0 0 0 / 0.1) 0%, rgb(0 0 0 / 0.35) 40%, rgb(0 0 0 / 0.82) 100%), center / cover no-repeat url("${photoUrl(photo.document_id, 800)}")`
+              : `linear-gradient(150deg, color-mix(in oklab, ${style.color} 72%, black), color-mix(in oklab, var(--primary) 88%, black))`,
           }}
           aria-live="polite"
         >
-          <Icon
-            className="absolute -right-5 -top-3 h-44 w-44 text-white/12"
-            strokeWidth={1.2}
-            aria-hidden="true"
-          />
+          {!photo && (
+            <Icon
+              className="absolute -right-5 -top-3 h-44 w-44 text-white/12"
+              strokeWidth={1.2}
+              aria-hidden="true"
+            />
+          )}
           <div className="relative">
             <span className="inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-primary">
               {translatePillarName(item.pillarLabel, locale)}

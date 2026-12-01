@@ -54,3 +54,12 @@ up: when the news feeds cannot be reached, the last good search or an empty stat
 Set `NEWS_QUERIES` (phrases separated by `|`) to change the search phrases.
 Article pictures come from Bing News, or from the publisher page's `og:image` when the
 article only came through Google News; when no picture is found a plain icon is shown.
+
+## Documentation photos from Google Drive
+
+In spreadsheet mode the "Dokumentasi" page shows photos from the Google Drive folder
+"Dokumentasi Dashboard ULZ". It holds one subfolder per program, named exactly like the
+program in the spreadsheet; the admin just drops photos into it. Share the folder with the
+service account email (Viewer) and enable the Google Drive API in the same Google Cloud
+project. The folder is found by name; set `GOOGLE_DRIVE_FOLDER_ID` to point at another one.
+Photos are served through `/api/foto/<id>`, which only returns pictures listed in that folder.
